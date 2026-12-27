@@ -7,8 +7,10 @@ import { initGameState } from "../scripts/simulation.js";
 import { resetSimHooks } from "../scripts/simHooks.js";
 import {
     SCHEMA_VERSION,
+    HIGHSCORE_KEY,
     serializeState,
     deserializeState,
+    updateHighScore,
 } from "../scripts/serialize.js";
 
 function sumAssignedProfessions(){
@@ -99,5 +101,27 @@ describe("Persistência (serializeState / deserializeState)", () => {
         assert.equal(game.gold, 0);
         assert.equal(game.idle + sumAssignedProfessions(), game.population);
         assert.ok(game.lifeQuality >= 0 && game.lifeQuality <= 1);
+    });
+
+    it("updateHighScore compara numericamente e trata valores corrompidos", () => {
+        const mem = new Map();
+        const storage = {
+            getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+            setItem: (k, v) => mem.set(k, String(v)),
+        };
+
+        // String "9" vs número 100 (comparação lexicográfica daria errado)
+        mem.set(HIGHSCORE_KEY, "9");
+        assert.equal(updateHighScore(100, storage), 100);
+        assert.equal(mem.get(HIGHSCORE_KEY), "100");
+
+        // String "20" vs highscore atual 100 (não deve sobrescrever)
+        assert.equal(updateHighScore("20", storage), 100);
+        assert.equal(mem.get(HIGHSCORE_KEY), "100");
+
+        // Valor corrompido tratado como 0
+        mem.set(HIGHSCORE_KEY, "abc");
+        assert.equal(updateHighScore(25, storage), 25);
+        assert.equal(mem.get(HIGHSCORE_KEY), "25");
     });
 });

@@ -4,7 +4,6 @@ import { game } from "../data/gameData.js";
 import { deleteGame, loadGame, saveGame } from "./load-save.js";
 import { setGameSpeed, pauseGame } from "./gameTime.js";
 
-import { popBootstrap } from "./ui/popUI.js";
 import { updateDataInfo, applySeasonMapUI, updateWeatherUI } from "./ui/ui.js";
 import { selectGameDifficultyUI, gameOptionsUI } from "./ui/options.js";
 import { buildingsBootstrap, updateMapItemsScale } from "./ui/buildingsUI.js";
@@ -152,7 +151,6 @@ async function startSequence(type){
     applySeasonMapUI();
     updateWeatherUI();
     updateDataInfo();
-    popBootstrap();
     updateMapItemsScale();
 
     game.gameStarted = true;
