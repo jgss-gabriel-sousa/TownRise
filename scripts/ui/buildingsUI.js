@@ -11,7 +11,7 @@ export function buildingHTML(id){
     const building = buildingsData[id];
 
     let buildingHTML = `
-    <div class="map-item map-item-${building.spriteSize} map-${building.spritePlace} map-${id}">
+    <div class="map-item map-item-${building.spriteSize} map-${building.spritePlace} map-${id}" data-building-id="${id}">
         <img src="./img/buildings/${id}.png" draggable="false">
     </div>`;
 
@@ -22,7 +22,7 @@ export function buildingHTML(id){
 
 export function buildingsBootstrap(){
     for(const b in buildingsData){
-        const count = document.querySelectorAll("map-"+b).length;
+        const count = document.querySelectorAll(".map-"+b).length;
 
         if(game[b] > count){
             for(let i = 0; i < game[b]-count; i++){
@@ -34,14 +34,17 @@ export function buildingsBootstrap(){
     buildinglisteners();
 
     for(const b in buildingsData){
-        tippy("#add-"+b, {
-            content: buildingDescription(buildingsData[b]),
-            maxWidth: 250,
-            placement: "right",
-            allowHTML: true,
-            interactive: true,
-            theme: "townrise",
-        });
+        const btn = document.querySelector("#add-"+b);
+        if(btn && !btn._tippy){
+            tippy("#add-"+b, {
+                content: buildingDescription(buildingsData[b]),
+                maxWidth: 250,
+                placement: "right",
+                allowHTML: true,
+                interactive: true,
+                theme: "townrise",
+            });
+        }
     }
 }
 
@@ -168,7 +171,7 @@ const buildings = [
     ["businesses", 
         ["bakery","tavern"]],
     ["handicraft", 
-        ["tailorsmith","armory","blacksmith","barracks"]],
+        ["tailorsmith","armory","blacksmith"]],
     ["resources", 
         ["huntingCabin","foundry","lumbermill","mine","deepMine"]],
 ];
@@ -190,7 +193,11 @@ function hideAllBuildingBtns(){
     game.destroyBuildingCheck = false;
 }
 
+let listenersInitialized = false;
 export function buildinglisteners(){
+    if(listenersInitialized) return;
+    listenersInitialized = true;
+
     for(let i = 0; i < buildings.length; i++){
         const building = buildings[i];
 

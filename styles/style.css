@@ -15,7 +15,7 @@
 }
 
 body.cursor-destroy * {
-    cursor: url("../img/cursor_destroy.png"), auto;
+    cursor: url("../img/destroy.png"), auto;
 }
 
 body {
