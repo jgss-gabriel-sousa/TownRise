@@ -308,3 +308,23 @@ function professionsStat(){
 
     document.getElementById("idle-stat").innerText = game.idle;
 }
+
+export function applySeasonMapUI(){
+    const mapEl = document.getElementById("map");
+    if(!mapEl) return;
+
+    mapEl.classList.remove("map-summer", "map-autumn", "map-winter");
+    if(game.season !== "spring"){
+        mapEl.classList.add("map-" + game.season);
+    }
+}
+
+export function updateWeatherUI(){
+    const el = document.getElementById("day-weather");
+    if(!el) return;
+
+    let weatherIcon = '<i class="fa-solid fa-sun"></i>';
+    if(game.weather == "rain")   weatherIcon = '<i class="fa-solid fa-cloud-rain"></i>';
+    if(game.weather == "snow")   weatherIcon = '<i class="fa-solid fa-snowflake"></i>';
+    el.innerHTML = weatherIcon;
+}

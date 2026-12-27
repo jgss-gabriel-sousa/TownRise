@@ -1,18 +1,17 @@
-import { checkGameOver, gameStartItems } from "./game.js";
+import { checkGameOver } from "./game.js";
+import { applyStartItems } from "./simulation.js";
 import { game } from "../data/gameData.js";
 import { deleteGame, loadGame, saveGame } from "./load-save.js";
 import { setGameSpeed, pauseGame } from "./gameTime.js";
 
 import { popBootstrap } from "./ui/popUI.js";
-import { updateDataInfo } from "./ui/ui.js";
+import { updateDataInfo, applySeasonMapUI, updateWeatherUI } from "./ui/ui.js";
 import { selectGameDifficultyUI, gameOptionsUI } from "./ui/options.js";
 import { buildingsBootstrap, updateMapItemsScale } from "./ui/buildingsUI.js";
 import { savedGamesHTML } from "./ui/load-saveUI.js";
 
 import { jobs, rebalanceProfessions } from "./jobs.js";
 import { buildBuilding, destroyBuilding } from "./buildings.js";
-import { applySeasonMapUI } from "./time/month.js";
-import { updateWeatherUI } from "./weather.js";
 
 import { buildingsData } from "../data/buildingsData.js";
 import { popsData } from "../data/popsData.js";
@@ -143,7 +142,7 @@ if(popsContainer){
 async function startSequence(type){
     if(type == "new-game"){
         await selectGameDifficultyUI();
-        gameStartItems();
+        applyStartItems();
     }
 
     jobs();

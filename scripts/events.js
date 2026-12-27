@@ -1,7 +1,6 @@
 import { rand, shuffleArr } from "./funcs.js";
-import { game } from "../data/gameData.js"
-import { pauseGame, playGame } from "./gameTime.js";
-import { modifiersUI } from "./ui/ui.js";
+import { game } from "../data/gameData.js";
+import { simHooks } from "./simHooks.js";
 
 import { eventsData } from "../data/eventsData.js";
 import { modifiersData } from "../data/modifiersData.js";
@@ -26,8 +25,8 @@ export function events(){
     updateModifiers();
 }
 
-function newEvents(){
-    if(game.totalDays <= 90) return;
+export function newEvents(){
+    if(game.totalDays <= 90) return null;
 
     for(const e of getEventOrder()){
         const evt = eventsData[e];
@@ -42,28 +41,18 @@ function newEvents(){
 
             evt.onTrigger();
 
-            pauseGame(); 
-
-            Swal.fire({
-                title: evt.title,
-                html: evt.message,
-                width: "70%",
-                height: "100%",
-                imageUrl: "./img/events/"+e+".webp",
-                imageHeight: 250,
-                allowOutsideClick: false,
-            }).then(() => {
-                playGame();
-            });
-
             if(evt.hasOwnProperty("modifier")){
                 const rawDuration = modifiersData[evt.modifier].duration;
                 game.modifiers[evt.modifier] = typeof rawDuration === "function" ? rawDuration() : rawDuration;
             }
 
-            break; //Only one event per day
+            simHooks.onEventTriggered(e, evt);
+
+            return e; //Only one event per day
         }
     }
+
+    return null;
 }
 
 function runEvents(){
@@ -74,7 +63,7 @@ function runEvents(){
     }
 }
 
-function updateModifiers(){
+export function updateModifiers(){
     for(const m in game.modifiers){
         if(!modifiersData.hasOwnProperty(m)){
             delete game.modifiers[m];
@@ -89,5 +78,5 @@ function updateModifiers(){
         }
     }
 
-    modifiersUI();
+    simHooks.onModifiersUpdated();
 }

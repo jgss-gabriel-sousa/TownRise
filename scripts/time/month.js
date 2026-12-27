@@ -1,16 +1,7 @@
 import { game } from "../../data/gameData.js";
 import { advanceYear } from "./year.js";
 import { shuffleEventOrder } from "../events.js";
-
-export function applySeasonMapUI(){
-    const mapEl = document.getElementById("map");
-    if(!mapEl) return;
-
-    mapEl.classList.remove("map-summer", "map-autumn", "map-winter");
-    if(game.season !== "spring"){
-        mapEl.classList.add("map-" + game.season);
-    }
-}
+import { simHooks } from "../simHooks.js";
 
 export function advanceMonth(){
     shuffleEventOrder();
@@ -31,7 +22,7 @@ export function advanceMonth(){
         advanceYear();
     }
 
-    applySeasonMapUI();
+    simHooks.onSeasonChanged(game.season);
 }
 
 function resetPopDeaths(){

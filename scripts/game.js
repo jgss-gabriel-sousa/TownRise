@@ -1,20 +1,36 @@
-import { rand, preloadImage } from "./funcs.js";
+import { preloadImage } from "./funcs.js";
 import { shuffleEventOrder } from "./events.js";
 import { soundStart } from "./sound.js";
-import { resourcesUI,professionsUI } from "./ui/ui.js";
+import {
+    resourcesUI,
+    professionsUI,
+    updateDataInfo,
+    modifiersUI,
+    applySeasonMapUI,
+    updateWeatherUI,
+} from "./ui/ui.js";
+import {
+    buildingHTML,
+    destroyBuildingHTML,
+    updateMapItemsScale,
+} from "./ui/buildingsUI.js";
 import { savedGamesHTML } from "./ui/load-saveUI.js";
-import { newWeather } from "./weather.js";
-import { advanceDay } from "./time/day.js";
 import { popUpdate } from "./ui/popUI.js";
+import { pauseGame, playGame } from "./gameTime.js";
+import { registerSimHooks } from "./simHooks.js";
+import {
+    initGameState,
+    applyStartItems,
+    evaluateGameOver,
+    stepDay,
+} from "./simulation.js";
 import { game } from "../data/gameData.js";
-import { resetResource, foodCalc, lifeQualityCalc, gameTick, happinessCalc, productivityCalc } from "./gameTick.js";
 import { eventsData } from "../data/eventsData.js";
 import { resources } from "../data/resourcesData.js";
 import { buildingsData } from "../data/buildingsData.js";
-import { popsData } from "../data/popsData.js";
-import { armyData } from "../data/armyData.js";
 import { startCombat } from "./combat.js";
 
+export { applyStartItems as gameStartItems };
 
 function gameBootstrap(){
     if(localStorage.getItem("mv-game-version") != document.getElementById("game-version").innerText){
@@ -22,18 +38,33 @@ function gameBootstrap(){
         localStorage.setItem("mv-game-version", document.getElementById("game-version").innerText);
     }
 
+    registerSimHooks({
+        onTick: updateDataInfo,
+        onBuildingBuilt: buildingHTML,
+        onBuildingDestroyed: destroyBuildingHTML,
+        onBuildingsUpdated: updateMapItemsScale,
+        onModifiersUpdated: modifiersUI,
+        onSeasonChanged: applySeasonMapUI,
+        onWeatherChanged: updateWeatherUI,
+        onEventTriggered: (eventId, evt) => {
+            pauseGame();
+
+            Swal.fire({
+                title: evt.title,
+                html: evt.message,
+                width: "70%",
+                height: "100%",
+                imageUrl: "./img/events/" + eventId + ".webp",
+                imageHeight: 250,
+                allowOutsideClick: false,
+            }).then(() => {
+                playGame();
+            });
+        },
+    });
+
     preloadImages();
-    gameStartValues();
-
-    //#######################################################
-
-    game.popLimit = 10;
-    foodCalc();
-    lifeQualityCalc();
-    happinessCalc();
-    productivityCalc();
-
-    //#######################################################
+    initGameState(game.gameDifficulty);
 
     soundStart();
     resourcesUI();
@@ -44,7 +75,7 @@ function gameBootstrap(){
     setInterval(popUpdate, 100);
 
     //startCombat();
-    
+
     //startScreen();
 }gameBootstrap();
 
@@ -62,47 +93,8 @@ function preloadImages(){
     }
 }
 
-
-function gameStartValues(){
-    for(const k in buildingsData){
-        game[k] = 0;
-    }
-    for(const k in resources){
-        game[k] = 0;
-        resetResource(k);
-    }
-    for(const k in popsData){
-        game[k] = 0;
-        game[k+"_jobs"] = 0;
-    }
-    for(const k in armyData){
-        game[k] = 0;
-    }
-
-    game.fruit = 50;
-    game.wood = 20;
-    game.stone = 10;
-    game.clothes = 50;
-    game.tools = 50;
-    game.ale = 10;
-
-    game.idle = 10;
-}
-
-
-export function gameStartItems(){
-    if(game.gameDifficulty == "easy"){
-        game.lumbermill = 1;
-        game.cropField = 2;
-        game.house = 2;
-        game.meat = 50;
-    }
-}
-
 export function checkGameOver(){
-    if(game.population <= 0 || game.gameOver){
-        game.population = Math.max(0, game.population);
-        game.gameOver = true;
+    if(evaluateGameOver()){
         clearTimeout(game.gameTick);
 
         checkHighScore(game.score);
@@ -122,7 +114,9 @@ export function checkGameOver(){
         document.getElementById("1x").classList.add("hidden");
         document.getElementById("5x").classList.add("hidden");
         document.getElementById("10x").classList.add("hidden");
+        return true;
     }
+    return false;
 }
 
 function checkHighScore(value){
@@ -135,12 +129,9 @@ function checkHighScore(value){
 }
 
 export function newTurn(){
-    checkGameOver();
-    if(game.gameOver) return;
+    if(checkGameOver()) return;
 
-    advanceDay();
-    newWeather();
-    gameTick();
+    stepDay();
     checkGameOver();
 
     if(!game.gameOver && !game.gamePaused)

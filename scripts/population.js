@@ -1,7 +1,6 @@
 import { popsUpdate } from "./pops.js";
 import { game } from "../data/gameData.js";
 import { rand } from "./funcs.js";
-import { logPush } from "./ui/log.js";
 import { rebalanceProfessions } from "./jobs.js";
 
 let difficulty = 0.75;
@@ -58,11 +57,6 @@ export function popGrowth(){
     game.population = Math.max(0, game.population + popGrowth - popDeath);
 
     if(popDeath > popGrowth){
-        if(popDeath-popGrowth == 1) 
-            logPush("1 cidadão morreu");
-        else
-            logPush((popDeath-popGrowth)+" cidadãos morreram");
-
         if(game.popDeaths.hasOwnProperty("natural"))
             game.popDeaths["natural"] += popDeath;
         else
@@ -87,9 +81,6 @@ export function hungryDeaths(){
         popDeath = Math.min(game.population, Math.max(0, popDeath));
 
         game.population = Math.max(0, game.population - popDeath);
-
-        if(popDeath > 1)        logPush(popDeath+" cidadãos morreram de fome");
-        if(popDeath == 1)       logPush(popDeath+" cidadão morreu de fome");
 
         if(popDeath > 0){
             if(game.popDeaths.hasOwnProperty("hungry"))
@@ -144,9 +135,6 @@ export function homelessDeaths(){
 
     popDeath = Math.min(game.population, Math.min(homelessPops, Math.max(0, popDeath)));
     game.population = Math.max(0, game.population - popDeath);
-
-    if(popDeath > 1)    logPush(popDeath+" cidadãos morreram sem abrigo");
-    if(popDeath == 1)   logPush(popDeath+" cidadão morreu sem abrigo");
 
     if(popDeath > 0){
         if(game.popDeaths.hasOwnProperty("homeless"))

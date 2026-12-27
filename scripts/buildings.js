@@ -1,10 +1,9 @@
 import { game } from "../data/gameData.js";
-import { updateDataInfo } from "./ui/ui.js";
-import { buildingHTML, destroyBuildingHTML,updateMapItemsScale } from "./ui/buildingsUI.js";
 import { average } from "./funcs.js";
 import { jobs, rebalanceProfessions } from "./jobs.js";
 import { buildingsData } from "../data/buildingsData.js";
 import { resourceChange } from "./resources.js";
+import { simHooks } from "./simHooks.js";
 
 import { cropField } from "./buildings/cropField.js";
 import { orchard } from "./buildings/orchard.js";
@@ -21,20 +20,7 @@ export function buildingsUpdate(){
 
     homes();
 
-    updateMapItemsScale();
-
-/*
-    //school();
-    cropField();
-    farm();
-    tailorsmith();
-    foundry();
-    lumbermill();
-    sawmill();
-    //warehouse();
-    //quarry();
-    mine();
-    tavern();*/
+    simHooks.onBuildingsUpdated();
 }
 
 function generalUpdate(){
@@ -114,13 +100,13 @@ function generalUpdate(){
 }
 
 export function buildBuilding(id){
-    if(!game.gameStarted || !buildingsData.hasOwnProperty(id)) return;
+    if(!game.gameStarted || !buildingsData.hasOwnProperty(id)) return false;
 
     const building = buildingsData[id];
 
     for(const n in building.build){
         if(game[n] < building.build[n])
-            return;
+            return false;
     }
 
     game[id]++;
@@ -129,24 +115,12 @@ export function buildBuilding(id){
         game[n] -= building.build[n];
     }
 
-    buildingHTML(id);
-    updateMapItemsScale();
     jobs();
     rebalanceProfessions();
-    updateDataInfo();
-}
-
-let constructInPause = false;
-function pauseError(){
-    if(!constructInPause){
-        Swal.fire({
-            text: "O jogo está pausado, você não pode construir.",
-            confirmButtonText: "Ok",
-        })
-
-        constructInPause = true;
-        setTimeout(()=>{constructInPause = false}, 60000);
-    }
+    simHooks.onBuildingBuilt(id);
+    simHooks.onBuildingsUpdated();
+    simHooks.onTick();
+    return true;
 }
 
 export function destroyBuilding(id, qty = 1){
@@ -161,10 +135,10 @@ export function destroyBuilding(id, qty = 1){
         game[n] += building.build[n] * 0.5 * qty;
     }
 
-    destroyBuildingHTML(id, qty);
-    updateMapItemsScale();
     jobs();
     rebalanceProfessions();
-    updateDataInfo();
+    simHooks.onBuildingDestroyed(id, qty);
+    simHooks.onBuildingsUpdated();
+    simHooks.onTick();
     return true;
 }

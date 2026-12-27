@@ -1,11 +1,10 @@
 import { game } from "../data/gameData.js";
-import { logPush } from "./ui/log.js";
 import { buildingsUpdate } from "./buildings.js";
-import { rand, average } from "./funcs.js";
-import { updateDataInfo } from "./ui/ui.js";
+import { average } from "./funcs.js";
 import { resources } from "../data/resourcesData.js";
 import { populationUpdate } from "./population.js";
 import { events } from "./events.js";
+import { simHooks } from "./simHooks.js";
 
 export function gameTick(){
     if(game.gameOver) return;
@@ -28,7 +27,7 @@ export function gameTick(){
     productivityCalc();
     scoreCalc();
 
-    updateDataInfo();
+    simHooks.onTick();
     
     // RESET IMPACTS VARS
     for(const k in game.impacts) {
