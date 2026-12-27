@@ -1,10 +1,23 @@
-import { rand } from "./funcs.js";
+import { rand, shuffleArr } from "./funcs.js";
 import { game } from "../data/gameData.js"
 import { pauseGame, playGame } from "./gameTime.js";
 import { modifiersUI } from "./ui/ui.js";
 
 import { eventsData } from "../data/eventsData.js";
 import { modifiersData } from "../data/modifiersData.js";
+
+var _eventOrder;
+
+export function getEventOrder(){
+    if(!_eventOrder){
+        _eventOrder = Object.keys(eventsData);
+    }
+    return _eventOrder;
+}
+
+export function shuffleEventOrder(){
+    return shuffleArr(getEventOrder());
+}
 
 export function events(){
     newEvents();
@@ -16,11 +29,15 @@ export function events(){
 function newEvents(){
     if(game.totalDays <= 90) return;
 
-    for(const e in eventsData){
+    for(const e of getEventOrder()){
         const evt = eventsData[e];
+        if(!evt) continue;
 
-        if(rand(0,evt.rareness) == 0){
-            if(evt.hasOwnProperty("modifier") && game.modifiers[e]) continue;
+        const rareness = typeof evt.rareness === "function" ? evt.rareness() : evt.rareness;
+        if(!Number.isFinite(rareness) || rareness <= 0) continue;
+
+        if(rand(0, rareness) == 0){
+            if(evt.hasOwnProperty("modifier") && game.modifiers[evt.modifier]) continue;
             if(evt.hasOwnProperty("condition") && !evt.condition()) continue;
 
             evt.onTrigger();
@@ -40,7 +57,8 @@ function newEvents(){
             });
 
             if(evt.hasOwnProperty("modifier")){
-                game.modifiers[evt.modifier] = modifiersData[evt.modifier].duration;
+                const rawDuration = modifiersData[evt.modifier].duration;
+                game.modifiers[evt.modifier] = typeof rawDuration === "function" ? rawDuration() : rawDuration;
             }
 
             break; //Only one event per day
@@ -58,10 +76,15 @@ function runEvents(){
 
 function updateModifiers(){
     for(const m in game.modifiers){
+        if(!modifiersData.hasOwnProperty(m)){
+            delete game.modifiers[m];
+            continue;
+        }
+
         game.modifiers[m]--;
         modifiersData[m].effect();
 
-        if(game.modifiers[m] == 0){
+        if(game.modifiers[m] <= 0){
             delete game.modifiers[m];
         }
     }
