@@ -2,10 +2,18 @@ import { game } from "../data/gameData.js"
 import { popsData } from "../data/popsData.js"
 import { resourceChange } from "./resources.js"
 
-let difficulty;
+const FOOD_WEIGHTS = {
+    grain: 0.25,
+    milk: 0.25,
+    meat: 0.15,
+    fruit: 0.10,
+    bread: 0.25,
+};
+
+let difficulty = 0.75;
 
 export function popsUpdate(diff){
-    difficulty = diff;
+    difficulty = Number.isFinite(diff) ? diff : 0.75;
 
     foodConsumption();
 
@@ -13,65 +21,36 @@ export function popsUpdate(diff){
 }
 
 function foodConsumption(){
-    let variation = 0;
-    const foodItems = 5;
+    const availableWeights = {};
+    let totalAvailableWeight = 0;
 
-    let grain_csmpt = 0;
-    let milk_csmpt = 0;
-    let meat_csmpt = 0;
-    let fruit_csmpt = 0;
-    let bread_csmpt = 0;
-
-    if(game.grain > 0){
-        grain_csmpt = 0.25;
-        variation += 1/foodItems;
-    }else{
-        game.grain_lack = true;
+    for(const [food, weight] of Object.entries(FOOD_WEIGHTS)){
+        if((game[food] || 0) > 0){
+            availableWeights[food] = weight;
+            totalAvailableWeight += weight;
+        }
+        else{
+            availableWeights[food] = 0;
+            game[food + "_lack"] = true;
+        }
     }
-    if(game.milk > 0){
-        milk_csmpt = 0.25;
-        variation += 1/foodItems;
-    }else{
-        game.milk_lack = true;
-    }   
-    if(game.meat > 0){
-        meat_csmpt = 0.15;
-        variation += 1/foodItems;
-    }else{
-        game.meat_lack = true;
-    }   
-    if(game.fruit > 0){
-        fruit_csmpt = 0.1;
-        variation += 1/foodItems;
-    }else{
-        game.fruit_lack = true;
-    }  
-    if(game.bread > 0){
-        bread_csmpt = 0.25;
-        variation += 1/foodItems;
-    }else{
-        game.bread_lack = true;
-    }  
-
-    if(variation == 0)
-        variation = 0.0001;
-
-    grain_csmpt /= variation;
-    milk_csmpt /= variation;
-    meat_csmpt /= variation;
-    fruit_csmpt /= variation;
-    bread_csmpt /= variation;
 
     for(const p in popsData){
-        game.food_consumption += popsData[p].food_consumption*game[p]*difficulty;
+        const baseCsmpt = popsData[p].food_consumption * (game[p] || 0) * difficulty;
+        game.food_consumption += baseCsmpt;
 
-        const baseCsmpt = (popsData[p].food_consumption*game[p]*difficulty)/variation;
-
-        resourceChange("consumption", "grain", "População", baseCsmpt*grain_csmpt);
-        resourceChange("consumption", "milk", "População", baseCsmpt*milk_csmpt);
-        resourceChange("consumption", "meat", "População", baseCsmpt*meat_csmpt);
-        resourceChange("consumption", "fruit", "População", baseCsmpt*fruit_csmpt);
-        resourceChange("consumption", "bread", "População", baseCsmpt*bread_csmpt);
+        if(totalAvailableWeight > 0 && baseCsmpt > 0){
+            for(const [food, weight] of Object.entries(availableWeights)){
+                if(weight > 0){
+                    resourceChange(
+                        "consumption",
+                        food,
+                        "População",
+                        baseCsmpt * (weight / totalAvailableWeight)
+                    );
+                }
+            }
+        }
     }
 }
 
@@ -82,7 +61,7 @@ function goodsConsumption(){
         if(pop.hasOwnProperty("consumption")) {
             for(const goods in pop.consumption) {
                 if(game.hasOwnProperty(goods+"_balance")) {
-                    const popCsmpt = pop.consumption[goods]*game[p]*difficulty;
+                    const popCsmpt = pop.consumption[goods]*(game[p] || 0)*difficulty;
                     
                     resourceChange("consumption", goods, "População", popCsmpt);
                 }

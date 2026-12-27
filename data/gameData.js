@@ -1,8 +1,8 @@
 export const game = {
     villageName: "",
     gameTick: 0,
-    isStarted: false,
-    isPaused: true,
+    gameStarted: false,
+    gamePaused: true,
     gameOver: false,
     gameSurrender: false,
     destroyBuildingCheck: false,

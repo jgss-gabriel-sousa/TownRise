@@ -38,6 +38,10 @@ export const resources = {
         name: "Cerveja",
         type: "beverage",
     },
+    wine:{
+        name: "Vinho",
+        type: "beverage",
+    },
     //################################################################
     coal:{
         name: "Carvão",

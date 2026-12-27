@@ -1,9 +1,8 @@
 import { game } from "./gameData.js";
-import { rand } from "../scripts/funcs.js";
 
 export const eventsData = {
     plague: {
-        rareness: (750*game.lifeQuality)+750,
+        rareness: () => Math.round((750 * game.lifeQuality) + 750),
         title: "Praga",
         image: true,
         message: `
@@ -21,12 +20,11 @@ export const eventsData = {
 
             return true;
         },
-        duration: 360,
         modifier: "plague",
     },
     //###############################################################################################
     spring_festival: {
-        rareness: 2,
+        rareness: () => 270,
         title: "Festival da Primavera",
         image: true,
         message: `
@@ -53,7 +51,7 @@ export const eventsData = {
     },
     //###############################################################################################
     drought: {
-        rareness: 5000,
+        rareness: () => 5000,
         title: "Seca",
         image: true,
         message: `

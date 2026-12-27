@@ -1,10 +1,9 @@
 import { game } from "../data/gameData.js";
-import { updateDataInfo } from "./ui/ui.js";
-import { buildingHTML, destroyBuildingHTML,updateMapItemsScale } from "./ui/buildingsUI.js";
 import { average } from "./funcs.js";
-import { jobs } from "./jobs.js";
+import { jobs, rebalanceProfessions } from "./jobs.js";
 import { buildingsData } from "../data/buildingsData.js";
 import { resourceChange } from "./resources.js";
+import { simHooks } from "./simHooks.js";
 
 import { cropField } from "./buildings/cropField.js";
 import { orchard } from "./buildings/orchard.js";
@@ -21,24 +20,15 @@ export function buildingsUpdate(){
 
     homes();
 
-    updateMapItemsScale();
-
-/*
-    //school();
-    cropField();
-    farm();
-    tailorsmith();
-    foundry();
-    lumbermill();
-    sawmill();
-    //warehouse();
-    //quarry();
-    mine();
-    tavern();*/
+    simHooks.onBuildingsUpdated();
 }
 
 function generalUpdate(){
+    const totalWinterNeeds = {};
+
     for(const b in buildingsData){
+        if(!game[b] || game[b] <= 0) continue;
+
         const building = buildingsData[b];
 
         let allInputSupply = [];
@@ -46,7 +36,7 @@ function generalUpdate(){
 
         //Jobs
         for(const j in building.jobs){
-            let jobSupply = game[j]/game[j+"_jobs"];
+            let jobSupply = game[j+"_jobs"] > 0 ? game[j]/game[j+"_jobs"] : 0;
 
             if(jobSupply > 1) jobSupply = 1;
             if(!jobSupply) jobSupply = 0;
@@ -57,7 +47,9 @@ function generalUpdate(){
         //Calculate Input/Needs Supply
         for(const c in building.maintenance){
             const inputConsumption = building.maintenance[c] * game[b];
-            let inputSupply =  game[c]/inputConsumption;
+            if(inputConsumption <= 0) continue;
+
+            let inputSupply = game[c]/inputConsumption;
             
             if(inputSupply > 1) inputSupply = 1;
             if(inputSupply < 1) game[c+"_lack"] = true;
@@ -85,6 +77,7 @@ function generalUpdate(){
         if(game.season == "winter" && building.hasOwnProperty("winter_needs")){
             for(const c in building.winter_needs){
                 const wNeedConsumption = building.winter_needs[c] * game[b];
+                totalWinterNeeds[c] = (totalWinterNeeds[c] || 0) + wNeedConsumption;
 
                 resourceChange("consumption", c, building.name, wNeedConsumption);
             }
@@ -97,16 +90,23 @@ function generalUpdate(){
             resourceChange("production", p, building.name, prod);
         }
     }
+
+    //Flag winter shortages before homes() computes popLimit
+    for(const c in totalWinterNeeds){
+        if((game[c] || 0) < totalWinterNeeds[c]){
+            game[c + "_lack"] = true;
+        }
+    }
 }
 
 export function buildBuilding(id){
-    if(!game.gameStarted) return;
+    if(!game.gameStarted || !buildingsData.hasOwnProperty(id)) return false;
 
     const building = buildingsData[id];
 
     for(const n in building.build){
         if(game[n] < building.build[n])
-            return;
+            return false;
     }
 
     game[id]++;
@@ -115,35 +115,30 @@ export function buildBuilding(id){
         game[n] -= building.build[n];
     }
 
-    buildingHTML(id);
-    updateMapItemsScale();
-    updateDataInfo();
     jobs();
+    rebalanceProfessions();
+    simHooks.onBuildingBuilt(id);
+    simHooks.onBuildingsUpdated();
+    simHooks.onTick();
+    return true;
 }
 
-let constructInPause = false;
-function pauseError(){
-    if(!constructInPause){
-        Swal.fire({
-            text: "O jogo está pausado, você não pode construir.",
-            confirmButtonText: "Ok",
-        })
-
-        constructInPause = true;
-        setTimeout(()=>{constructInPause = false}, 60000);
-    }
-}
-
-export function destroyBuilding(id, qty){
-    destroyBuildingHTML(id, qty);
+export function destroyBuilding(id, qty = 1){
+    if(!buildingsData.hasOwnProperty(id)) return false;
+    if(!Number.isFinite(qty) || qty <= 0) return false;
+    if(!game[id] || game[id] < qty) return false;
 
     game[id] -= qty;
     
     const building = buildingsData[id];
     for(const n in building.build){
-        game[n] += building.build[n]*0.5;
+        game[n] += building.build[n] * 0.5 * qty;
     }
 
-    updateDataInfo();
     jobs();
+    rebalanceProfessions();
+    simHooks.onBuildingDestroyed(id, qty);
+    simHooks.onBuildingsUpdated();
+    simHooks.onTick();
+    return true;
 }

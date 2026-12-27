@@ -1,18 +1,43 @@
 export function savedGamesHTML(){
-    let villages = localStorage.getItem("mv-saved-villages");
+    const loadBtn = document.getElementById("load-village");
+    const savedWrapper = document.getElementById("saved-villages");
+    const select = document.getElementById("village-to-load");
 
-    if(villages == null ||villages == "null" || villages == "[]" || villages.length == 0){
-        document.getElementById("load-village").classList.add("hidden");
-        document.getElementById("saved-villages").style.display = "none";
+    let villages = null;
+    try{
+        const raw = localStorage.getItem("mv-saved-villages");
+        if(raw && raw !== "null"){
+            villages = JSON.parse(raw);
+        }
+    }catch{
+        villages = null;
+    }
+
+    if(!Array.isArray(villages) || villages.length === 0){
+        if(loadBtn) loadBtn.classList.add("hidden");
+        if(savedWrapper) savedWrapper.style.display = "none";
+        if(select) select.replaceChildren();
         return;
     }
 
-    villages = JSON.parse(villages);
-    let html;
+    if(loadBtn) loadBtn.classList.remove("hidden");
+    if(savedWrapper) savedWrapper.style.display = "";
+
+    if(!select) return;
+    select.replaceChildren();
 
     for(let i = 0; i < villages.length; i++){
-        html += `<option value="${villages[i].villageName}">${villages[i].villageName}</option>`;
+        const entry = villages[i];
+        if(!entry || typeof entry.villageName !== "string") continue;
+
+        const option = document.createElement("option");
+        option.value = entry.villageName;
+        option.textContent = entry.villageName;
+        select.appendChild(option);
     }
 
-    document.getElementById("village-to-load").innerHTML = html;
+    if(select.options.length === 0){
+        if(loadBtn) loadBtn.classList.add("hidden");
+        if(savedWrapper) savedWrapper.style.display = "none";
+    }
 }

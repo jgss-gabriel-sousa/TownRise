@@ -5,10 +5,21 @@ export function rand(min, max){
 }
 
 export function shuffleArr(array){
+    if(!Array.isArray(array)) return array;
     for (let i = array.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [array[i], array[j]] = [array[j], array[i]];
     }
+    return array;
+}
+
+export function escapeHTML(value){
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 }
 
 export function numberFormatted(number){
@@ -52,55 +63,62 @@ export function numberF(number,format,precision){
         return number.toFixed(precision);
 }
 
-function balance(number,precision){
+function balance(number, precision){
+    const num = Number(number);
+    if(!Number.isFinite(num)) return "0";
+
+    const abs = Math.abs(num);
     let value;
     if(precision < 0){
-        if(number < 10)     value = number.toFixed(1);
-        else if(number < 1) value = number.toFixed(2);
+        if(abs < 1)        value = num.toFixed(2);
+        else if(abs < 10)  value = num.toFixed(1);
+        else if(abs < 100) value = Math.round(num).toString();
+        else               value = Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
     }
     else{
-        value = number.toFixed(precision);
+        value = abs >= 100
+            ? Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")
+            : num.toFixed(precision);
     }
-    
-    if(number >= 100)
-        value = Math.round(number).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    
-    if(value > 0)
-        value = "+"+value;
-    
+
+    if(num > 0) value = "+" + value;
     return value;
 }
 
 export function resourceBalanceNumberFormat(number){
+    const num = Number(number);
+    if(!Number.isFinite(num)) return "0";
+
+    const abs = Math.abs(num);
     let value;
-    if(number < 10){
-        value = number.toFixed(1);
+    if(abs < 1){
+        value = num.toFixed(2);
     }
-    else if(number < 1){
-        value = number.toFixed(2);
+    else if(abs < 10){
+        value = num.toFixed(1);
     }
     else{
-        value = Math.round(number).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        value = Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
     }
-    
-    if(value > 0)
-        value = "+"+value;
-    
+
+    if(num > 0) value = "+" + value;
     return value;
 }
 
 export function numberBalanceFormatted(number){
+    const num = Number(number);
+    if(!Number.isFinite(num)) return "0";
+
+    const abs = Math.abs(num);
     let value;
-    if(number < 10){
-        value = number.toFixed(1);
+    if(abs < 10){
+        value = num.toFixed(1);
     }
     else{
-        value = Math.round(number).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        value = Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
     }
-    
-    if(value > 0)
-        value = "+"+value;
-    
+
+    if(num > 0) value = "+" + value;
     return value;
 }
 
@@ -135,7 +153,7 @@ export function accentsTidy(string){
     let r = string.toLowerCase();
     const non_asciis = {'a': '[àáâãäå]', 'ae': 'æ', 'c': 'ç', 'e': '[èéêë]', 'i': '[ìíîï]', 'n': 'ñ', 'o': '[òóôõö]', 'oe': 'œ', 'u': '[ùúûűü]', 'y': '[ýÿ]'};
     
-    for(i in non_asciis){
+    for(const i in non_asciis){
         r = r.replace(new RegExp(non_asciis[i], 'g'), i);
     }
 

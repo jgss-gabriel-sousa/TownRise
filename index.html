@@ -8,7 +8,6 @@
     <link rel="stylesheet" href="./styles/style.css">
     <link rel="stylesheet" href="./styles/map.css">
     <link rel="stylesheet" href="./styles/menu.css">
-    <link rel="stylesheet" href="./styles/combat.css">
     
     <script src="./scripts/libs/893953f084.js"></script>
     <script src="./scripts/libs/popper.min.js"></script>
@@ -34,8 +33,8 @@
             <img src="./img/icon.png">
             <input type="button" class="btn btn-active" value="Nova Vila" id="start">
             <input type="button" class="btn btn-active" value="Carregar Vila" id="load">
-            <input type="button" class="btn btn-active" value="Opções" id="options">
-            <p>v<span id="game-version">0.19</span> &copy; JGSS</p>
+            <input type="button" class="btn btn-active" value="Opções" id="menu-options">
+            <p>v<span id="game-version">0.20.0</span> &copy; JGSS</p>
         </div>
         <div id="load-game" class="container menu hidden">
             <h1>Carregar Vila</h1>
@@ -132,7 +131,7 @@
                             </div>
                         </td>
                     </tr>
-                    <tr class="hidden">
+                    <tr id="lifeQuality-info">
                         <td><p>Qualidade de Vida:</p></td>
                         <td>
                             <div class="progress-bar-background">

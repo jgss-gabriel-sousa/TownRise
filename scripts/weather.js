@@ -1,5 +1,6 @@
 import { game } from "../data/gameData.js";
 import { rand } from "./funcs.js";
+import { simHooks } from "./simHooks.js";
 
 export function newWeather(){
     game.weather = "sun";
@@ -26,9 +27,5 @@ export function newWeather(){
             break;
     }
 
-    let weatherIcon;
-    if(game.weather == "sun")    weatherIcon = '<i class="fa-solid fa-sun"></i>';
-    if(game.weather == "rain")   weatherIcon = '<i class="fa-solid fa-cloud-rain"></i>';
-    if(game.weather == "snow")   weatherIcon = '<i class="fa-solid fa-snowflake"></i>';
-    document.getElementById("day-weather").innerHTML = weatherIcon;
+    simHooks.onWeatherChanged(game.weather);
 }
