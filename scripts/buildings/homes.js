@@ -11,19 +11,19 @@ function shack(){
     let woodSupply = 1;
     if(game.season == "winter" && game.wood_lack) woodSupply = 0.25;
 
-    game.popLimit += buildingsData["shack"].popLimit * game["shack"] * woodSupply;
+    game.popLimit += Math.floor(buildingsData["shack"].popLimit * (game["shack"] || 0) * woodSupply);
 }
 
 function house(){
     let woodSupply = 1;
     if(game.season == "winter" && game.wood_lack) woodSupply = 0.5;
 
-    game.popLimit += buildingsData["house"].popLimit * game["house"] * woodSupply;
+    game.popLimit += Math.floor(buildingsData["house"].popLimit * (game["house"] || 0) * woodSupply);
 }
 
 function nobleHouse(){
     let woodSupply = 1;
     if(game.season == "winter" && game.wood_lack) woodSupply = 0.75;
 
-    game.popLimit += buildingsData["nobleHouse"].popLimit * game["nobleHouse"] * woodSupply;
+    game.popLimit += Math.floor(buildingsData["nobleHouse"].popLimit * (game["nobleHouse"] || 0) * woodSupply);
 }
