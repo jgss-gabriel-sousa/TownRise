@@ -20,3 +20,4 @@ Catálogo de defeitos reais mapeados na auditoria inicial. Verifique se cada ite
 | Bugs em `funcs.js` | `scripts/funcs.js` (`balance`, `resourceBalanceNumberFormat`, `accentsTidy`) | `else if (number < 1)` inatingível após `if (number < 10)`; retorno `undefined` em 10..99 com `precision < 0`; `for (i in ...)` sem declaração lança `ReferenceError` em ES Module. |
 | Seletor sem ponto | `scripts/ui/buildingsUI.js` (`buildingsBootstrap`) | `querySelectorAll("map-"+b)` falta `.` da classe CSS. |
 | ID duplicado | `index.html` | `id="options"` aparece no menu inicial e no painel interno. |
+| Wipe legado de Highscore | `scripts/game.js` (`gameBootstrap`, `checkHighScore`) | Compara `mv-game-version` com `#game-version` e zera `mv-highscore` a cada bump de versão; `checkHighScore` compara número com string do `localStorage` (planejado para `R1.4`/`R2.3`). |
