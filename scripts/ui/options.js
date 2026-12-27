@@ -1,8 +1,8 @@
 import { game } from "../../data/gameData.js";
-import { audio } from "../sound.js";
+import { getVolume, setVolume } from "../sound.js";
 
 export function gameOptionsUI(){
-    const volumeValue = localStorage.getItem("mv-volume");
+    const volumeValue = getVolume();
     
     Swal.fire({
         title: "<strong>Opções do Jogo</strong>",
@@ -21,10 +21,11 @@ export function gameOptionsUI(){
       });
 
       const volumeEl = document.querySelector("#volume input");
-      volumeEl.addEventListener("change", () => {
-          localStorage.setItem("mv-volume", volumeEl.value);
-          audio.volume = volumeEl.value;
-      });
+      if(volumeEl){
+          volumeEl.addEventListener("input", () => {
+              setVolume(volumeEl.value);
+          });
+      }
 }
 
 export async function selectGameDifficultyUI(){
