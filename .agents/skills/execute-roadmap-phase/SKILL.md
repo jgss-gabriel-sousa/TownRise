@@ -22,5 +22,10 @@ Consulte [roadmap.md](./references/roadmap.md) para dependências, prioridades, 
 4. **Verifique contra o Definition of Done (DoD):**
    - Execute `node .agents/skills/audit-assets-and-data/scripts/check-integrity.mjs`.
    - Execute as verificações específicas listadas no DoD do item (e consulte a skill `simulation-verification` quando tocar regras de simulação ou save/load).
-5. **Reporte status objetivo:**
+5. **Atualize versão e tag ao concluir uma fase completa:**
+   - Atualize a versão exibida na tela inicial em `index.html` (`<span id="game-version">X.Y.Z</span>`) conforme a tabela `## Versionamento por Fase` em `references/roadmap.md`.
+   - Faça o commit da atualização de versão (`chore(release): bump version to X.Y.Z`) seguindo a skill `atomic-commits`.
+   - Crie a tag Git anotada correspondente sobre o commit de release (`git tag -a vX.Y.Z -m "Release vX.Y.Z - Fase N: <resumo>"`), sem executar `git push` salvo pedido explícito do usuário.
+   - Nota: em `scripts/game.js`, a mudança de `#game-version` atualiza `mv-game-version` e reinicia `mv-highscore` no `localStorage` no próximo carregamento.
+6. **Reporte status objetivo:**
    - Liste o que mudou (com links para os arquivos), cada critério do DoD marcado como cumprido ou pendente e eventuais desvios ou riscos residuais.

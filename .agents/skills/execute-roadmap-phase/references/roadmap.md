@@ -1,6 +1,17 @@
 # Roadmap Priorizado — TownRise (`v0.19` -> `v0.20` Beta Estável)
 
-## Fase 0: Estabilização, Segurança & Correção de Bugs Críticos
+## Versionamento por Fase
+
+Ao concluir uma fase completa, atualize `<span id="game-version">X.Y.Z</span>` em `index.html` e crie a tag Git anotada correspondente:
+
+| Fase | Versão | Tag | Marco |
+|---|---|---|---|
+| Fase 0 | `0.19.1` | `v0.19.1` | Estabilização, segurança e correção de bugs críticos |
+| Fase 1 | `0.19.2` | `v0.19.2` | Completude do core, testes e limpeza |
+| Fase 2 | `0.20.0` | `v0.20.0` | Arquitetura, performance, CSP e UX core (Beta Estável) |
+| Fase 3 | `0.21.0` | `v0.21.0` | Evolução de produto (Conhecimento e Combate) |
+
+## Fase 0: Estabilização, Segurança & Correção de Bugs Críticos (`v0.19.1`)
 
 | ID | Tarefa | Prioridade | Esforço | Dep. | Definition of Done (Verificável) |
 |---|---|---|---|---|---|
