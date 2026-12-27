@@ -284,6 +284,50 @@ export const buildingsData = {
             ale: 3,
         }
     },
+    market: {
+        name: "Mercado",
+        spriteSize: "md",
+        spritePlace: "city",
+        description: "Comercializa bens da vila para gerar ouro",
+        jobs: {
+            worker: 4,
+            artificer: 1,
+        },
+        build: {
+            wood: 20,
+            planks: 10,
+            stone: 10,
+        },
+        maintenance: {
+            planks: 0.5,
+            clothes: 0.5,
+        },
+        production: {
+            gold: 4,
+        }
+    },
+    winery: {
+        name: "Vinícola",
+        spriteSize: "md",
+        spritePlace: "city",
+        description: "Produz vinho a partir de frutas para patrícios e nobres",
+        jobs: {
+            worker: 3,
+            artificer: 1,
+        },
+        build: {
+            wood: 16,
+            planks: 8,
+            stone: 10,
+        },
+        maintenance: {
+            fruit: 4,
+            wood: 0.5,
+        },
+        production: {
+            wine: 2,
+        }
+    },
     lumbermill: {
         name: "Madeireira",
         spriteSize: "md",
