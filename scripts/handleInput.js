@@ -7,11 +7,15 @@ import { popBootstrap } from "./ui/popUI.js";
 import { updateDataInfo } from "./ui/ui.js";
 import { selectGameDifficultyUI, gameOptionsUI } from "./ui/options.js";
 import { buildingsBootstrap, updateMapItemsScale } from "./ui/buildingsUI.js";
+import { savedGamesHTML } from "./ui/load-saveUI.js";
 
-import { jobs } from "./jobs.js";
+import { jobs, rebalanceProfessions } from "./jobs.js";
 import { buildBuilding, destroyBuilding } from "./buildings.js";
+import { applySeasonMapUI } from "./time/month.js";
+import { updateWeatherUI } from "./weather.js";
 
 import { buildingsData } from "../data/buildingsData.js";
+import { popsData } from "../data/popsData.js";
 import { populationStart } from "./population.js";
 
 //Cancel reload of the page
@@ -25,26 +29,30 @@ window.onresize = e => {
 };
 
 window.onclick = e => {
+    const targetId = e.target && e.target.id ? e.target.id : "";
+
     //Buildings
-    const buildingID = e.target.id.replace(/^add-/, "");
-    if(buildingsData.hasOwnProperty(buildingID)){
+    const buildingID = targetId.replace(/^add-/, "");
+    if(buildingID && buildingsData.hasOwnProperty(buildingID)){
         buildBuilding(buildingID);
     }
     if(game.destroyBuildingCheck){
         document.body.classList.add('cursor-destroy');
 
-        if(e.target.parentNode.classList.contains("map-item")){
-            const building = e.target.parentNode.classList[3].substring(4);
-            destroyBuilding(building, 1);
+        const mapItem = e.target && e.target.closest ? e.target.closest(".map-item") : null;
+        if(mapItem && mapItem.dataset && mapItem.dataset.buildingId){
+            destroyBuilding(mapItem.dataset.buildingId, 1);
         }
     }
 
-    if(e.target.id == "load-village"){
-        document.getElementById("load-game").classList.add("hidden");
-        loadGame(document.getElementById("village-to-load").value);
-        startSequence("load-game");
+    if(targetId == "load-village"){
+        const selectEl = document.getElementById("village-to-load");
+        if(selectEl && loadGame(selectEl.value)){
+            document.getElementById("load-game").classList.add("hidden");
+            startSequence("load-game");
+        }
     } 
-    if(e.target.id == "delete-village"){
+    if(targetId == "delete-village"){
         Swal.fire({
             title: "Deseja mesmo Deletar?",
             icon: "warning",
@@ -60,7 +68,7 @@ window.onclick = e => {
             }
         });
     } 
-    if(e.target.id == "surrender"){
+    if(targetId == "surrender"){
         Swal.fire({
             title: "Deseja mesmo Desistir?",
             icon: "warning",
@@ -78,63 +86,82 @@ window.onclick = e => {
             }
         });
     }
-    if(e.target.id == "start"){
+    if(targetId == "start"){
         startSequence("new-game");
     } 
-    if(e.target.id == "load"){
+    if(targetId == "load"){
+        savedGamesHTML();
         document.getElementById("start-game").classList.add("hidden");
         document.getElementById("load-game").classList.remove("hidden");
     } 
-    if(e.target.id == "options"){
+    if(targetId == "options" || targetId == "menu-options"){
         gameOptionsUI();
     } 
-    if(e.target.id == "back-to-start"){
+    if(targetId == "back-to-start"){
         document.getElementById("start-game").classList.remove("hidden");
         document.getElementById("load-game").classList.add("hidden");
     } 
-    if(e.target.id == "restart"){
+    if(targetId == "restart"){
         document.location.reload(true);
     }
-    if(e.target.id == "pause"){
+    if(targetId == "pause"){
         pauseGame();
     } 
-    if(e.target.id == "1x"){
+    if(targetId == "1x"){
         setGameSpeed("1x");
     }
-    if(e.target.id == "5x"){
+    if(targetId == "5x"){
         setGameSpeed("5x");
     }    
-    if(e.target.id == "10x"){
+    if(targetId == "10x"){
         setGameSpeed("10x");
     }    
-    if(e.target.id == "save-game"){
+    if(targetId == "save-game"){
         saveGame();
     } 
 }
 
-for(let i = 0; i < document.querySelectorAll(".professions-slider").length; i++){
-    document.querySelectorAll(".professions-slider")[i].addEventListener("input", () => {
+const popsContainer = document.getElementById("pops");
+if(popsContainer){
+    popsContainer.addEventListener("input", (e) => {
+        if(!e.target || !e.target.classList || !e.target.classList.contains("professions-slider")) return;
+
+        const prof = e.target.id.replace(/-input$/, "");
+        if(!popsData.hasOwnProperty(prof) || prof === "idle") return;
+
+        const oldVal = Math.max(0, Math.floor(Number(game[prof]) || 0));
+        const maxAllowed = Math.min((game.idle || 0) + oldVal, game[prof + "_jobs"] || 0);
+        const rawVal = Math.floor(Number(e.target.value) || 0);
+        const clampedVal = Math.max(0, Math.min(rawVal, maxAllowed));
+
+        game[prof] = clampedVal;
+        rebalanceProfessions();
         updateDataInfo();
-        jobs();
     });
 }
 
 async function startSequence(type){
-    if(type == "new-game")
+    if(type == "new-game"){
         await selectGameDifficultyUI();
+        gameStartItems();
+    }
 
-    gameStartItems();
+    jobs();
+    rebalanceProfessions();
     buildingsBootstrap();
+    populationStart();
+    applySeasonMapUI();
+    updateWeatherUI();
     updateDataInfo();
     popBootstrap();
-    populationStart();
     updateMapItemsScale();
 
     game.gameStarted = true;
     game.gamePaused = true;
 
     document.getElementById("start-game").classList.add("hidden");
-    document.getElementById("game-version").remove();
+    const verEl = document.getElementById("game-version");
+    if(verEl) verEl.remove();
     document.getElementById("pause").classList.add("btn-active");
     document.getElementById("buildings-menu").classList.remove("hidden");
     document.getElementById("pause").classList.remove("hidden");
