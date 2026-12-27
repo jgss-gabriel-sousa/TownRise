@@ -5,7 +5,7 @@ import { popsData } from "../data/popsData.js";
 import { armyData } from "../data/armyData.js";
 import { savedGamesHTML } from "./ui/load-saveUI.js";
 import { jobs, rebalanceProfessions } from "./jobs.js";
-import { resetResource, foodCalc, productivityCalc, happinessCalc } from "./gameTick.js";
+import { resetResource, foodCalc, lifeQualityCalc, productivityCalc, happinessCalc } from "./gameTick.js";
 import { applySeasonMapUI } from "./time/month.js";
 import { updateWeatherUI } from "./weather.js";
 
@@ -193,6 +193,7 @@ export function deserializeState(savedState){
     jobs();
     rebalanceProfessions();
     foodCalc();
+    lifeQualityCalc();
     productivityCalc();
     happinessCalc();
 

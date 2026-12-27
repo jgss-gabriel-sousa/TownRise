@@ -1,11 +1,19 @@
 import { game } from "../../data/gameData.js";
 import { numberF } from "../funcs.js";
-import { toolsAccessCalc, seasonProductivityCalc, aleAccessCalc } from "../gameTick.js";
+import {
+    toolsAccessCalc,
+    seasonProductivityCalc,
+    aleAccessCalc,
+    housingAccessCalc,
+    clothesAccessCalc,
+    foodSecurityCalc,
+    foodVarietyCalc,
+} from "../gameTick.js";
 
 const tooltipUpdateRate = 750;
 const tooltipMaxWidth = 500;
 
-const tippyElements = ["pop-info","productivity-info","happiness-info","food-info","score-info"];
+const tippyElements = ["pop-info","productivity-info","happiness-info","lifeQuality-info","food-info","score-info"];
 tippyElements.forEach(e => {
     tippy("#"+e, {
         maxWidth: tooltipMaxWidth,
@@ -35,7 +43,15 @@ setInterval(() => {
     document.querySelector("#happiness-info")._tippy.setContent(`
         <p><b>Base:</b> 100%</p>
         <p><b>Acesso à Cerveja:</b> ${numberF(aleAccessCalc()*100,"",0)}%</p>
+        <p><b>Qualidade de Vida:</b> ${numberF(game.lifeQuality*100,"",0)}%</p>
         <p><b>Impactos na Felicidade.:</b> ${numberF(Math.round(game.impacts.happiness*100)-100,"balance",0)}%</p>
+    `);
+
+    document.querySelector("#lifeQuality-info")._tippy.setContent(`
+        <p><b>Habitação:</b> ${numberF(housingAccessCalc()*100,"",0)}%</p>
+        <p><b>Vestuário:</b> ${numberF(clothesAccessCalc()*100,"",0)}%</p>
+        <p><b>Reserva de Comida:</b> ${numberF(foodSecurityCalc()*100,"",0)}%</p>
+        <p><b>Variedade Alimentar:</b> ${numberF(foodVarietyCalc()*100,"",0)}%</p>
     `);
 
     const approxDays = game.food_consumption > 0

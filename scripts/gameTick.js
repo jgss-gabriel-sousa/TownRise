@@ -20,12 +20,13 @@ export function gameTick(){
     buildingsUpdate();
     populationUpdate();
 
-    scoreCalc();
-    productivityCalc();
     balanceCalc();
     resourcesCalc();
-    happinessCalc();
     foodCalc();
+    lifeQualityCalc();
+    happinessCalc();
+    productivityCalc();
+    scoreCalc();
 
     updateDataInfo();
     
@@ -119,6 +120,49 @@ export function productivityCalc(){
     if(game.productivity > 1) game.productivity = 1;
     if(game.gameDifficulty == "normal" && game.productivity < 0.25) game.productivity = 0.25;
     if(game.gameDifficulty == "easy" && game.productivity < 0.5) game.productivity = 0.5;
+}
+
+const FOOD_RESOURCES = ["grain", "meat", "fruit", "bread", "milk"];
+
+export function housingAccessCalc(){
+    if(game.population <= 0) return 0;
+    return Math.min(1, Math.max(0, (game.popLimit || 0) / game.population));
+}
+
+export function clothesAccessCalc(){
+    if(game.population <= 0) return 0;
+    return Math.min(1, Math.max(0, (game.clothes || 0) / game.population));
+}
+
+export function foodSecurityCalc(){
+    if(game.population <= 0 || (game.food || 0) <= 0) return 0;
+    if((game.food_consumption || 0) <= 0) return 1;
+    return Math.min(1, Math.max(0, (game.food / game.food_consumption) / 15));
+}
+
+export function foodVarietyCalc(){
+    let count = 0;
+    for(const f of FOOD_RESOURCES){
+        if((game[f] || 0) > 0) count++;
+    }
+    return count / FOOD_RESOURCES.length;
+}
+
+export function lifeQualityCalc(){
+    if(game.population <= 0){
+        game.lifeQuality = 0;
+        return 0;
+    }
+
+    const value = average([
+        housingAccessCalc(),
+        clothesAccessCalc(),
+        foodSecurityCalc(),
+        foodVarietyCalc(),
+    ]);
+
+    game.lifeQuality = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
+    return game.lifeQuality;
 }
 
 export function happinessCalc(){

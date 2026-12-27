@@ -7,7 +7,7 @@ import { newWeather } from "./weather.js";
 import { advanceDay } from "./time/day.js";
 import { popUpdate } from "./ui/popUI.js";
 import { game } from "../data/gameData.js";
-import { resetResource, foodCalc, gameTick, happinessCalc, productivityCalc } from "./gameTick.js";
+import { resetResource, foodCalc, lifeQualityCalc, gameTick, happinessCalc, productivityCalc } from "./gameTick.js";
 import { eventsData } from "../data/eventsData.js";
 import { resources } from "../data/resourcesData.js";
 import { buildingsData } from "../data/buildingsData.js";
@@ -27,8 +27,10 @@ function gameBootstrap(){
 
     //#######################################################
 
-    happinessCalc();
+    game.popLimit = 10;
     foodCalc();
+    lifeQualityCalc();
+    happinessCalc();
     productivityCalc();
 
     //#######################################################
