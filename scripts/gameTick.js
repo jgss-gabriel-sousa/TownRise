@@ -80,8 +80,12 @@ export function resetResource(resource){
 }
 
 export function toolsAccessCalc(){
-    let toolsAccess = game.tools/game.population;
-    if(game.tools == 0) toolsAccess = 0;
+    if(game.population <= 0 || game.tools == 0){
+        game.tools_lack = game.population > 0;
+        return 0;
+    }
+
+    let toolsAccess = game.tools / game.population;
     if(toolsAccess > 1) toolsAccess = 1;
     if(toolsAccess < 1) game.tools_lack = true;
 
@@ -89,8 +93,12 @@ export function toolsAccessCalc(){
 }
 
 export function aleAccessCalc(){
-    let aleAccess = game.ale/game.population;
-    if(game.ale == 0) aleAccess = 0;
+    if(game.population <= 0 || game.ale == 0){
+        game.ale_lack = game.population > 0;
+        return 0;
+    }
+
+    let aleAccess = game.ale / game.population;
     if(aleAccess > 1) aleAccess = 1;
     if(aleAccess < 1) game.ale_lack = true;
 

@@ -4,6 +4,7 @@ import { numberF, numberBalanceFormatted, translateSeason } from "../funcs.js"
 import { game } from "../../data/gameData.js"
 import { modifiersData } from "../../data/modifiersData.js";
 import { buildingsDescriptionUpdate } from "./buildingsUI.js";
+import { rebalanceProfessions } from "../jobs.js";
 
 export function resourcesUI(){
     const element = document.getElementById("resources");
@@ -288,29 +289,22 @@ function resourcesStatAndLack(){
 }
 
 function professionsStat(){
-    game.idle = game.population;
-    for(const j in popsData){     
-        if(j == "idle") continue;
-           
-        game[j] = Number(document.getElementById(j+"-input").value);
-
-        game.idle -= game[j];
-    }
+    rebalanceProfessions();
 
     for(const j in popsData){
         if(j == "idle") continue;
 
-        if(game[j+"_jobs"] == 0)   
-            document.getElementById(j+"-input").disabled = true;
-        else
-            document.getElementById(j+"-input").disabled = false;
+        const input = document.getElementById(j + "-input");
+        const maxVal = Math.min(game.idle + game[j], game[j + "_jobs"]);
 
-        document.getElementById(j+"-input").value = game[j];
-        document.getElementById(j+"-input").max = (game.idle+game[j])<game[j+"_jobs"]?(game.idle+game[j]):game[j+"_jobs"];
-        document.getElementById(j+"-stat").innerText = game[j];
-        document.getElementById(j+"-jobs-stat").innerText = game[j+"_jobs"];
+        input.disabled = game[j + "_jobs"] === 0;
+        input.min = 0;
+        input.max = maxVal;
+        input.value = game[j];
+
+        document.getElementById(j + "-stat").innerText = game[j];
+        document.getElementById(j + "-jobs-stat").innerText = game[j + "_jobs"];
     }
 
-    if(game.idle < 0) game.idle = 0;
     document.getElementById("idle-stat").innerText = game.idle;
 }

@@ -15,9 +15,13 @@ tippyElements.forEach(e => {
 });
 
 setInterval(() => {
+    const growthPct = game.lastYear_population > 0
+        ? (Math.round((game.population / game.lastYear_population) * 100) - 100) + "%"
+        : "-";
+
     document.querySelector("#pop-info")._tippy.setContent(`
         <p><b>População do Ano Anterior:</b> ${game.lastYear_population}</p>
-        <p><b>Crescimento:</b> ${Math.round((game.population/game.lastYear_population)*100)-100}%</p>
+        <p><b>Crescimento:</b> ${growthPct}</p>
         <br>
         <p><b>Pop. Recorde:</b> ${game.popRecord}</p>
     `);
@@ -34,16 +38,25 @@ setInterval(() => {
         <p><b>Impactos na Felicidade.:</b> ${numberF(Math.round(game.impacts.happiness*100)-100,"balance",0)}%</p>
     `);
 
+    const approxDays = game.food_consumption > 0
+        ? numberF(game.food / game.food_consumption, "", 0) + " dias"
+        : "-";
+
     document.querySelector("#food-info")._tippy.setContent(`
         <p><b>Consumo Diário:</b> ${numberF(game.food_consumption,"",1)}</p>
-        <p><b>Estoque aproximado para:</b> ${numberF(game.food/game.food_consumption,"",0)} dias</p>
+        <p><b>Estoque aproximado para:</b> ${approxDays}</p>
     `);
 
-    const paramsSum = game.popRecord + (1+game.weapon) + game.totalDays + game.happiness;
+    const paramsSum = game.popRecord + (1 + game.weapon) + game.totalDays + game.happiness;
+    const weaponPts = paramsSum > 0 ? numberF(((1 + game.weapon) / paramsSum) * game.score, "", 0) : "0";
+    const daysPts = paramsSum > 0 ? numberF((game.totalDays / paramsSum) * game.score, "", 0) : "0";
+    const happinessPts = paramsSum > 0 ? numberF((game.happiness / paramsSum) * game.score, "", 0) : "0";
+    const popPts = paramsSum > 0 ? numberF((game.popRecord / paramsSum) * game.score, "", 0) : "0";
+
     document.querySelector("#score-info")._tippy.setContent(`
-        <p><b>Armas:</b> ${numberF(((1+game.weapon)/paramsSum)*game.score,"",0)} pts</p>
-        <p><b>Dias Totais:</b> ${numberF((game.totalDays/paramsSum)*game.score,"",0)} pts</p>
-        <p><b>Felicidade:</b> ${numberF((game.happiness/paramsSum)*game.score,"",0)} pts</p>
-        <p><b>População Recorde:</b> ${numberF((game.popRecord/paramsSum)*game.score,"",0)} pts</p>
+        <p><b>Armas:</b> ${weaponPts} pts</p>
+        <p><b>Dias Totais:</b> ${daysPts} pts</p>
+        <p><b>Felicidade:</b> ${happinessPts} pts</p>
+        <p><b>População Recorde:</b> ${popPts} pts</p>
     `);
 },tooltipUpdateRate);

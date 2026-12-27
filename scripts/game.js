@@ -1,4 +1,5 @@
-import { rand, shuffleArr, preloadImage } from "./funcs.js";
+import { rand, preloadImage } from "./funcs.js";
+import { shuffleEventOrder } from "./events.js";
 import { soundStart } from "./sound.js";
 import { resourcesUI,professionsUI } from "./ui/ui.js";
 import { savedGamesHTML } from "./ui/load-saveUI.js";
@@ -36,7 +37,7 @@ function gameBootstrap(){
     resourcesUI();
     professionsUI();
     savedGamesHTML();
-    shuffleArr(eventsData);
+    shuffleEventOrder();
 
     setInterval(popUpdate, 100);
 
@@ -97,8 +98,10 @@ export function gameStartItems(){
 }
 
 export function checkGameOver(){
-    if(!game.population || game.gameOver){
+    if(game.population <= 0 || game.gameOver){
+        game.population = Math.max(0, game.population);
         game.gameOver = true;
+        clearTimeout(game.gameTick);
 
         checkHighScore(game.score);
 
@@ -131,11 +134,12 @@ function checkHighScore(value){
 
 export function newTurn(){
     checkGameOver();
+    if(game.gameOver) return;
 
     advanceDay();
     newWeather();
-    
     gameTick();
+    checkGameOver();
 
     if(!game.gameOver && !game.gamePaused)
         game.gameTick = window.setTimeout(newTurn, game.gameSpeed);
