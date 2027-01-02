@@ -351,12 +351,15 @@ export function applySeasonMapUI(){
     }
 }
 
+const WEATHER_ICONS = {
+    sun: '<svg class="weather-icon weather-sun" viewBox="0 0 24 24" width="16" height="16" role="img" aria-label="Ensolarado" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" fill="currentColor"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"></line><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"></line><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"></line></svg>',
+    rain: '<svg class="weather-icon weather-rain" viewBox="0 0 24 24" width="16" height="16" role="img" aria-label="Chuvoso" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 14a3.5 3.5 0 0 0 .4-6.97A5.5 5.5 0 0 0 7.2 6.6 4 4 0 0 0 6.5 14z" fill="currentColor" fill-opacity="0.25"></path><line x1="8" y1="17" x2="7" y2="21"></line><line x1="12" y1="17" x2="11" y2="21"></line><line x1="16" y1="17" x2="15" y2="21"></line></svg>',
+    snow: '<svg class="weather-icon weather-snow" viewBox="0 0 24 24" width="16" height="16" role="img" aria-label="Neve" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"></line></svg>',
+};
+
 export function updateWeatherUI(){
     const el = document.getElementById("day-weather");
     if(!el) return;
 
-    let weatherIcon = '<i class="fa-solid fa-sun"></i>';
-    if(game.weather == "rain")   weatherIcon = '<i class="fa-solid fa-cloud-rain"></i>';
-    if(game.weather == "snow")   weatherIcon = '<i class="fa-solid fa-snowflake"></i>';
-    el.innerHTML = weatherIcon;
+    el.innerHTML = WEATHER_ICONS[game.weather] || WEATHER_ICONS.sun;
 }

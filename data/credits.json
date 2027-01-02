@@ -35,5 +35,23 @@
     {
         "name": "Fato_Shadow",
         "contribution": "Song \"Kingdom Memories\""
+    },
+    {
+        "name": "SweetAlert2",
+        "contribution": "Library v11.6.9 (modals and dialogs)",
+        "license": "MIT",
+        "website": "sweetalert2.github.io"
+    },
+    {
+        "name": "Tippy.js",
+        "contribution": "Library v6 (tooltips)",
+        "license": "MIT",
+        "website": "atomiks.github.io/tippyjs"
+    },
+    {
+        "name": "Popper.js (@popperjs/core)",
+        "contribution": "Library v2.11.6 (tooltip positioning)",
+        "license": "MIT",
+        "website": "popper.js.org"
     }
 ]

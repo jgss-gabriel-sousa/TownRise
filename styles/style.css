@@ -359,6 +359,38 @@ button:hover span b {
     }
 }
 
+.weather-icon {
+    display: inline-block;
+    vertical-align: -3px;
+    width: 16px;
+    height: 16px;
+}
+.weather-sun {
+    color: #d97706;
+}
+.weather-rain {
+    color: #2563eb;
+}
+.weather-snow {
+    color: #475569;
+}
+
+.credits-list {
+    max-height: 55vh;
+    overflow-y: auto;
+    text-align: left;
+    padding-left: 18px;
+    margin: 0;
+    line-height: 1.5;
+    font-size: 14px;
+}
+.credits-list li {
+    margin-bottom: 6px;
+}
+.credits-list a {
+    color: #005e3b;
+}
+
 .hidden {
     display: none;
 }

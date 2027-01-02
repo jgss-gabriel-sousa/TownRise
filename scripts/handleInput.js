@@ -6,6 +6,7 @@ import { setGameSpeed, pauseGame } from "./gameTime.js";
 
 import { updateDataInfo, applySeasonMapUI, updateWeatherUI } from "./ui/ui.js";
 import { selectGameDifficultyUI, gameOptionsUI } from "./ui/options.js";
+import { showCreditsUI } from "./ui/creditsUI.js";
 import { buildingsBootstrap, updateMapItemsScale } from "./ui/buildingsUI.js";
 import { savedGamesHTML } from "./ui/load-saveUI.js";
 
@@ -94,6 +95,9 @@ window.onclick = e => {
     } 
     if(targetId == "options" || targetId == "menu-options"){
         gameOptionsUI();
+    }
+    if(targetId == "credits"){
+        showCreditsUI();
     } 
     if(targetId == "back-to-start"){
         document.getElementById("start-game").classList.remove("hidden");
