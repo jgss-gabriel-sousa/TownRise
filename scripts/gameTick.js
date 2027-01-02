@@ -80,29 +80,19 @@ export function resetResource(resource){
 }
 
 export function toolsAccessCalc(){
-    if(game.population <= 0 || game.tools == 0){
-        game.tools_lack = game.population > 0;
+    if(game.population <= 0 || (game.tools || 0) <= 0){
         return 0;
     }
 
-    let toolsAccess = game.tools / game.population;
-    if(toolsAccess > 1) toolsAccess = 1;
-    if(toolsAccess < 1) game.tools_lack = true;
-
-    return toolsAccess;
+    return Math.min(1, Math.max(0, game.tools / game.population));
 }
 
 export function aleAccessCalc(){
-    if(game.population <= 0 || game.ale == 0){
-        game.ale_lack = game.population > 0;
+    if(game.population <= 0 || (game.ale || 0) <= 0){
         return 0;
     }
 
-    let aleAccess = game.ale / game.population;
-    if(aleAccess > 1) aleAccess = 1;
-    if(aleAccess < 1) game.ale_lack = true;
-
-    return aleAccess;
+    return Math.min(1, Math.max(0, game.ale / game.population));
 }
 
 export function seasonProductivityCalc(){
@@ -114,7 +104,10 @@ export function seasonProductivityCalc(){
 }
 
 export function productivityCalc(){
-    game.productivity = average([1, toolsAccessCalc(), seasonProductivityCalc()]);
+    const toolsAccess = toolsAccessCalc();
+    if(game.population > 0 && toolsAccess < 1) game.tools_lack = true;
+
+    game.productivity = average([1, toolsAccess, seasonProductivityCalc()]);
 
     if(game.productivity > 1) game.productivity = 1;
     if(game.gameDifficulty == "normal" && game.productivity < 0.25) game.productivity = 0.25;
@@ -165,7 +158,10 @@ export function lifeQualityCalc(){
 }
 
 export function happinessCalc(){
-    game.happiness = average([1,aleAccessCalc(),game.lifeQuality]);
+    const aleAccess = aleAccessCalc();
+    if(game.population > 0 && aleAccess < 1) game.ale_lack = true;
+
+    game.happiness = average([1, aleAccess, game.lifeQuality]);
 
     game.happiness *= game.impacts.happiness
 
