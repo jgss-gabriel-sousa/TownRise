@@ -1,3 +1,41 @@
+import { numberF } from "../funcs.js";
+import { readHighScore } from "../serialize.js";
+
+const DIFFICULTY_LABELS = {
+    easy: "Fácil",
+    normal: "Normal",
+    hard: "Difícil",
+};
+
+export function formatHighScoreText(record){
+    if(!record || !(record.score > 0)){
+        return "Recorde: nenhum ainda";
+    }
+
+    const parts = [`Recorde: ${numberF(record.score, "", 0)} pts`];
+    const meta = [];
+    if(record.difficulty && DIFFICULTY_LABELS[record.difficulty]){
+        meta.push(DIFFICULTY_LABELS[record.difficulty]);
+    }
+    if(record.version){
+        meta.push(`v${record.version}`);
+    }
+
+    if(meta.length > 0){
+        parts.push(`(${meta.join(" • ")})`);
+    }
+
+    return parts.join(" ");
+}
+
+export function renderHighScoreUI(){
+    const el = document.getElementById("highscore-display");
+    if(!el) return;
+
+    const record = readHighScore();
+    el.textContent = formatHighScoreText(record);
+}
+
 export function savedGamesHTML(){
     const loadBtn = document.getElementById("load-village");
     const savedWrapper = document.getElementById("saved-villages");

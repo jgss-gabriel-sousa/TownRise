@@ -5,7 +5,10 @@
     -webkit-transform: translate(-50%, -50%);
     transform: translate(-50%, -50%);
     
-    width: 50%;
+    width: min(90vw, 420px);
+    max-height: 92vh;
+    overflow-y: auto;
+    box-sizing: border-box;
     border: 3px solid green;
     border-radius: 0.5em;
     box-shadow: 0px 0px 5px 1px black;
@@ -38,6 +41,26 @@
     width: 200px;
 }
 
+#saved-villages {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.saved-village-actions {
+    display: inline-flex;
+    gap: 8px;
+    justify-content: center;
+}
+
+#export-village{
+    width: 100px;
+    padding: 10px;
+    background-color: var(--btn-bg);
+    color: white;
+    border: 1px solid #333;
+}
+
 #delete-village{
     width: 100px;
     padding: 10px;
@@ -65,6 +88,6 @@
 
 @media only screen and (max-width: 960px) {
     .menu {
-        width: 75%;
+        width: min(92vw, 420px);
     }
 }

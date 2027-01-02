@@ -30,12 +30,12 @@
     height: 10px;
     background: #d3d3d3;
     outline: none;
-    opacity: 1;
+    opacity: 0.85;
     -webkit-transition: .2s;
     transition: opacity .2s;
 }
 .professions-slider:hover {
-    opacity: 1.5;
+    opacity: 1;
 }
 .professions-slider:disabled {
     appearance: inherit;

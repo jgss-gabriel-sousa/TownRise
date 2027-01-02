@@ -23,19 +23,17 @@ body {
     background: -webkit-linear-gradient(to right, var(--body-bg-gradient1), var(--body-bg-gradient2));
     background: linear-gradient(to right, var(--body-bg-gradient1), var(--body-bg-gradient2));
     margin: 0;
-    overflow: hidden;
-}
-@media only screen and (max-height: 650px) {
-    body {
-        overflow: overlay;
-    }
+    overflow-x: hidden;
+    overflow-y: auto;
 }
 
 #main-interface {
     display: flex;
-    justify-content: start;
+    justify-content: stretch;
+    align-items: stretch;
+    min-height: 100vh;
     height: 100vh;
-    max-height: 768px;
+    box-sizing: border-box;
 }
 
 #console {
@@ -149,9 +147,13 @@ select {
 }
 
 #left-section{
+    flex: 0 0 auto;
     flex-direction: column;
     align-items: stretch;
     background-color: var(--container-bg);
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
 }
 #left-section div{
     margin-bottom: -1px;
@@ -163,18 +165,27 @@ select {
 }
 
 #info-section {
+    flex: 0 0 310px;
     flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
 }
 
 #resources {
-    width: calc(25px + 95px * 3);
-    overflow: overlay;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
     display: flex;
     flex-wrap: wrap;
     border: 0;
     background-color: transparent;
     flex-direction: row;
     justify-content: space-between;
+    align-content: flex-start;
+    box-sizing: border-box;
 }
 
 .resources-row {
@@ -272,7 +283,55 @@ button:hover span b {
 
 #game-options {
     display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.options-section {
+    padding: 10px;
+    align-items: center;
+    gap: 8px;
+    border-radius: 0.4em;
+    border-color: #bbb;
+}
+
+.options-row {
+    flex-direction: row;
     justify-content: center;
+}
+
+.options-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.options-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+#reset-highscore-btn:disabled {
+    opacity: 0.5;
+}
+
+.highscore-banner {
+    font-size: 14px;
+    font-weight: bold;
+    color: #005e3b;
+    margin: 4px 0;
+    text-align: center;
+}
+
+.autosave-indicator {
+    color: #005e3b;
+    font-weight: bold;
+    font-size: 11px;
 }
 
 #save {
@@ -287,13 +346,17 @@ button:hover span b {
 }
 
 #active-modifiers, #pop-deaths {
-    position: absolute;;
+    position: absolute;
+    left: 6px;
     z-index: 999;
     display: flex;
     flex-wrap: wrap;
 }
+#active-modifiers {
+    top: 6px;
+}
 #pop-deaths {
-    top: 50px;
+    top: 54px;
 }
 #active-modifiers div, #pop-deaths div{
     width: 40px;
@@ -316,31 +379,43 @@ button:hover span b {
 
 @media only screen and (max-width: 960px) {
     body {
-        flex-direction: column;
+        overflow-y: auto;
     }
 
     #main-interface {
-        flex-wrap: wrap;
-        justify-content: space-evenly;
+        height: auto;
+        min-height: 100vh;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        justify-content: flex-start;
     }
     
     #left-section{
-        width: auto;
+        width: 100%;
+        max-width: none;
         flex-direction: row;
         flex-wrap: wrap;
         justify-content: center;
+        overflow: visible;
     }
     #map-section {
-        margin: 10px 20px;
+        margin: 0;
     }
     #info-section{
-        flex-direction: row;
-        justify-content: center;
+        flex: none;
+        flex-direction: column;
+        justify-content: flex-start;
         width: 100%;
-        margin: 10px
+        margin: 0;
+        overflow: visible;
     }
     #resources{
-        margin-left: 5px
+        width: 100%;
+        max-width: 100%;
+        margin-left: 0;
+        overflow: visible;
+        justify-content: flex-start;
     }
     #options-section{
         flex-direction: row;
@@ -356,6 +431,7 @@ button:hover span b {
     }
     #resources {
         max-width: 100%;
+        justify-content: center;
     }
 }
 

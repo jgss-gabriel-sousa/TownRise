@@ -14,7 +14,8 @@ import {
     destroyBuildingHTML,
     updateMapItemsScale,
 } from "./ui/buildingsUI.js";
-import { savedGamesHTML } from "./ui/load-saveUI.js";
+import { savedGamesHTML, renderHighScoreUI, formatHighScoreText } from "./ui/load-saveUI.js";
+import { autoSaveGame } from "./load-save.js";
 import { pauseGame, playGame } from "./gameTime.js";
 import { registerSimHooks } from "./simHooks.js";
 import {
@@ -31,12 +32,18 @@ import { buildingsData } from "../data/buildingsData.js";
 
 export { applyStartItems as gameStartItems };
 
+let currentGameVersion = "";
+
+export function getCurrentGameVersion(){
+    return currentGameVersion;
+}
+
 function gameBootstrap(){
     const versionEl = document.getElementById("game-version");
-    const currentVersion = versionEl ? versionEl.innerText : "";
+    currentGameVersion = versionEl ? versionEl.innerText.trim() : "";
     try{
-        if(currentVersion && localStorage.getItem("mv-game-version") !== currentVersion){
-            localStorage.setItem("mv-game-version", currentVersion);
+        if(currentGameVersion && localStorage.getItem("mv-game-version") !== currentGameVersion){
+            localStorage.setItem("mv-game-version", currentGameVersion);
         }
     }catch{
         // Ignore storage errors
@@ -48,7 +55,10 @@ function gameBootstrap(){
         onBuildingDestroyed: destroyBuildingHTML,
         onBuildingsUpdated: updateMapItemsScale,
         onModifiersUpdated: modifiersUI,
-        onSeasonChanged: applySeasonMapUI,
+        onSeasonChanged: () => {
+            applySeasonMapUI();
+            autoSaveGame();
+        },
         onWeatherChanged: updateWeatherUI,
         onEventTriggered: (eventId, evt) => {
             pauseGame();
@@ -74,6 +84,7 @@ function gameBootstrap(){
     resourcesUI();
     professionsUI();
     savedGamesHTML();
+    renderHighScoreUI();
     shuffleEventOrder();
 }gameBootstrap();
 
@@ -95,14 +106,18 @@ export function checkGameOver(){
     if(evaluateGameOver()){
         clearTimeout(game.gameTick);
 
-        updateHighScore(game.score);
+        const record = updateHighScore(game.score, {
+            version: getCurrentGameVersion(),
+            difficulty: game.gameDifficulty,
+        });
+        renderHighScoreUI();
 
         if(game.gameSurrender)
             document.location.reload(true);
         else{
             Swal.fire({
                 title: "Sua vila acabou :(",
-                text: "Pontuação: "+game.score,
+                text: `Pontuação: ${game.score} | ${formatHighScoreText(record)}`,
             });
         }
 
