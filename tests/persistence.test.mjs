@@ -7,11 +7,26 @@ import { initGameState } from "../scripts/simulation.js";
 import { resetSimHooks } from "../scripts/simHooks.js";
 import {
     SCHEMA_VERSION,
+    HIGHSCORE_SCHEMA_VERSION,
     HIGHSCORE_KEY,
     serializeState,
     deserializeState,
+    readHighScore,
     updateHighScore,
+    resetHighScore,
+    validateSaveSnapshot,
+    parseAndValidateSaveJSON,
 } from "../scripts/serialize.js";
+
+function createMemoryStorage(){
+    const mem = new Map();
+    return {
+        mem,
+        getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+        setItem: (k, v) => mem.set(k, String(v)),
+        removeItem: (k) => mem.delete(k),
+    };
+}
 
 function sumAssignedProfessions(){
     return Object.keys(popsData)
@@ -103,25 +118,97 @@ describe("Persistência (serializeState / deserializeState)", () => {
         assert.ok(game.lifeQuality >= 0 && game.lifeQuality <= 1);
     });
 
-    it("updateHighScore compara numericamente e trata valores corrompidos", () => {
-        const mem = new Map();
-        const storage = {
-            getItem: (k) => (mem.has(k) ? mem.get(k) : null),
-            setItem: (k, v) => mem.set(k, String(v)),
-        };
+    it("readHighScore migra valor legado numérico para objeto estruturado sem perda", () => {
+        const storage = createMemoryStorage();
+        storage.setItem(HIGHSCORE_KEY, "540");
 
-        // String "9" vs número 100 (comparação lexicográfica daria errado)
-        mem.set(HIGHSCORE_KEY, "9");
-        assert.equal(updateHighScore(100, storage), 100);
-        assert.equal(mem.get(HIGHSCORE_KEY), "100");
+        const record = readHighScore(storage);
+        assert.deepEqual(record, {
+            schemaVersion: HIGHSCORE_SCHEMA_VERSION,
+            score: 540,
+            version: null,
+            difficulty: null,
+        });
+
+        const persisted = JSON.parse(storage.getItem(HIGHSCORE_KEY));
+        assert.deepEqual(persisted, record);
+    });
+
+    it("updateHighScore compara numericamente, grava metadados e resetHighScore limpa manualmente", () => {
+        const storage = createMemoryStorage();
+
+        // String legado "9" vs número 100 (comparação lexicográfica daria errado)
+        storage.setItem(HIGHSCORE_KEY, "9");
+        const r1 = updateHighScore(100, { version: "0.21.0", difficulty: "hard" }, storage);
+        assert.deepEqual(r1, {
+            schemaVersion: HIGHSCORE_SCHEMA_VERSION,
+            score: 100,
+            version: "0.21.0",
+            difficulty: "hard",
+        });
 
         // String "20" vs highscore atual 100 (não deve sobrescrever)
-        assert.equal(updateHighScore("20", storage), 100);
-        assert.equal(mem.get(HIGHSCORE_KEY), "100");
+        const r2 = updateHighScore("20", { version: "0.21.0", difficulty: "easy" }, storage);
+        assert.equal(r2.score, 100);
+        assert.equal(r2.difficulty, "hard");
 
         // Valor corrompido tratado como 0
-        mem.set(HIGHSCORE_KEY, "abc");
-        assert.equal(updateHighScore(25, storage), 25);
-        assert.equal(mem.get(HIGHSCORE_KEY), "25");
+        storage.setItem(HIGHSCORE_KEY, "abc");
+        assert.equal(readHighScore(storage).score, 0);
+        assert.equal(updateHighScore(25, { version: "0.21.0", difficulty: "normal" }, storage).score, 25);
+
+        // JSON quebrado tratado como 0
+        storage.setItem(HIGHSCORE_KEY, "{broken");
+        assert.equal(readHighScore(storage).score, 0);
+
+        // Reset manual
+        const cleared = resetHighScore(storage);
+        assert.equal(cleared.score, 0);
+        assert.equal(storage.getItem(HIGHSCORE_KEY), null);
+    });
+
+    it("validateSaveSnapshot e parseAndValidateSaveJSON aceitam saves válidos e rejeitam inválidos sem corromper game", () => {
+        game.villageName = "VilaAtiva";
+        game.house = 4;
+        game.wood = 77;
+        game.gameStarted = true;
+        game.gamePaused = false;
+
+        const validSnapshot = serializeState(game);
+        assert.equal(validateSaveSnapshot(validSnapshot).valid, true);
+
+        const parsedValid = parseAndValidateSaveJSON(JSON.stringify({
+            ...validSnapshot,
+            villageName: "",
+            house: 2,
+            wood: 33,
+        }), "ImportadaFallback");
+        assert.equal(parsedValid.ok, true);
+        assert.equal(parsedValid.snapshot.villageName, "ImportadaFallback");
+        assert.equal(parsedValid.snapshot.house, 2);
+
+        // Save legado válido
+        const parsedLegacy = parseAndValidateSaveJSON(JSON.stringify({
+            villageName: "LegadoOK",
+            population: 12,
+            house: 1,
+        }));
+        assert.equal(parsedLegacy.ok, true);
+        assert.equal(parsedLegacy.snapshot.villageName, "LegadoOK");
+
+        // Estado em execução não foi corrompido
+        assert.equal(game.villageName, "VilaAtiva");
+        assert.equal(game.house, 4);
+        assert.equal(game.wood, 77);
+        assert.equal(game.gameStarted, true);
+        assert.equal(game.gamePaused, false);
+
+        // Entradas inválidas
+        assert.equal(parseAndValidateSaveJSON("{json invalido").ok, false);
+        assert.equal(parseAndValidateSaveJSON("[]").ok, false);
+        assert.equal(parseAndValidateSaveJSON("{}").ok, false);
+        assert.equal(parseAndValidateSaveJSON(JSON.stringify({ foo: "bar" })).ok, false);
+        assert.equal(parseAndValidateSaveJSON(JSON.stringify({ schemaVersion: SCHEMA_VERSION + 1, population: 10 })).ok, false);
+        assert.equal(validateSaveSnapshot({ schemaVersion: SCHEMA_VERSION, season: "monsoon" }).valid, false);
     });
 });

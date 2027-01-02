@@ -9,7 +9,15 @@ import { resetSimHooks } from "../scripts/simHooks.js";
 import { popsUpdate } from "../scripts/pops.js";
 import { buildBuilding, destroyBuilding, buildingsUpdate } from "../scripts/buildings.js";
 import { jobs } from "../scripts/jobs.js";
-import { resetResource, lifeQualityCalc, foodCalc } from "../scripts/gameTick.js";
+import {
+    resetResource,
+    lifeQualityCalc,
+    foodCalc,
+    toolsAccessCalc,
+    aleAccessCalc,
+    productivityCalc,
+    happinessCalc,
+} from "../scripts/gameTick.js";
 
 function resetAllResources(){
     for(const r of Object.keys(resources)){
@@ -195,5 +203,39 @@ describe("Economia, alimentação, construção e lifeQuality", () => {
         // População zero => 0 sem NaN
         game.population = 0;
         assert.equal(lifeQualityCalc(), 0);
+    });
+
+    it("toolsAccessCalc e aleAccessCalc são puras; productivityCalc e happinessCalc sinalizam falta", () => {
+        game.population = 10;
+        game.tools = 0;
+        game.ale = 0;
+        game.tools_lack = false;
+        game.ale_lack = false;
+
+        assert.equal(toolsAccessCalc(), 0);
+        assert.equal(aleAccessCalc(), 0);
+        assert.equal(game.tools_lack, false);
+        assert.equal(game.ale_lack, false);
+
+        game.tools = 5;
+        game.ale = 5;
+        assert.equal(toolsAccessCalc(), 0.5);
+        assert.equal(aleAccessCalc(), 0.5);
+        assert.equal(game.tools_lack, false);
+        assert.equal(game.ale_lack, false);
+
+        productivityCalc();
+        happinessCalc();
+        assert.equal(game.tools_lack, true);
+        assert.equal(game.ale_lack, true);
+
+        game.tools_lack = false;
+        game.ale_lack = false;
+        game.tools = 10;
+        game.ale = 10;
+        productivityCalc();
+        happinessCalc();
+        assert.equal(game.tools_lack, false);
+        assert.equal(game.ale_lack, false);
     });
 });

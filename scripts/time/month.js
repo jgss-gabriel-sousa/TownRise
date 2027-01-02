@@ -26,7 +26,5 @@ export function advanceMonth(){
 }
 
 function resetPopDeaths(){
-    for(const m in game.popDeaths){
-        game.popDeaths[m] = 0;
-    }
+    game.popDeaths = {};
 }

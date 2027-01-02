@@ -7,11 +7,14 @@ import { jobs, rebalanceProfessions } from "./jobs.js";
 import { resetResource, foodCalc, lifeQualityCalc, productivityCalc, happinessCalc } from "./gameTick.js";
 
 export const SCHEMA_VERSION = 1;
+export const HIGHSCORE_SCHEMA_VERSION = 1;
 export const HIGHSCORE_KEY = "mv-highscore";
+export const AUTOSAVE_KEY = "mv-autosave";
 
 const VALID_SEASONS = new Set(["spring", "summer", "autumn", "winter"]);
 const VALID_WEATHERS = new Set(["sun", "rain", "snow"]);
 const VALID_DIFFICULTIES = new Set(["easy", "normal", "hard"]);
+const LEGACY_DOMAIN_KEYS = ["totalDays", "season", "villageName", "house", "fruit", "wood"];
 
 const SCALAR_KEYS = [
     "villageName",
@@ -42,9 +45,26 @@ function clonePlainObject(obj){
     return JSON.parse(JSON.stringify(obj));
 }
 
+function isPlainObject(value){
+    return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
 function toFiniteNumber(value, fallback = 0){
     const num = Number(value);
     return Number.isFinite(num) ? num : fallback;
+}
+
+function createEmptyHighScore(){
+    return {
+        schemaVersion: HIGHSCORE_SCHEMA_VERSION,
+        score: 0,
+        version: null,
+        difficulty: null,
+    };
+}
+
+function isStorageLike(obj){
+    return Boolean(obj) && typeof obj.getItem === "function" && typeof obj.setItem === "function";
 }
 
 export function serializeState(state = game){
@@ -78,7 +98,7 @@ export function serializeState(state = game){
 }
 
 export function deserializeState(savedState){
-    if(!savedState || typeof savedState !== "object" || Array.isArray(savedState)){
+    if(!isPlainObject(savedState)){
         return false;
     }
 
@@ -155,7 +175,7 @@ export function deserializeState(savedState){
 
     const loadedImpacts = clonePlainObject(savedState.impacts);
     for(const k in game.impacts){
-        if(loadedImpacts.hasOwnProperty(k)){
+        if(Object.prototype.hasOwnProperty.call(loadedImpacts, k)){
             game.impacts[k] = toFiniteNumber(loadedImpacts[k], 1);
         }
     }
@@ -186,25 +206,253 @@ export function deserializeState(savedState){
     return true;
 }
 
-export function updateHighScore(value, storage = globalThis.localStorage){
-    const score = toFiniteNumber(value, 0);
-    if(!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function"){
-        return score;
+export function validateSaveSnapshot(data){
+    if(!isPlainObject(data)){
+        return { valid: false, reason: "O arquivo não contém um objeto de save válido." };
     }
 
-    let current = 0;
-    try{
-        const raw = storage.getItem(HIGHSCORE_KEY);
-        const parsed = Number(raw);
-        current = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-
-        if(score > current){
-            storage.setItem(HIGHSCORE_KEY, String(score));
-            return score;
+    if(data.schemaVersion !== undefined){
+        if(!Number.isInteger(data.schemaVersion) || data.schemaVersion < 1 || data.schemaVersion > SCHEMA_VERSION){
+            return {
+                valid: false,
+                reason: `Versão de schema não suportada (${String(data.schemaVersion)}).`,
+            };
         }
+    }else{
+        const hasValidPop = typeof data.population === "number" && Number.isFinite(data.population) && data.population >= 0;
+        const hasDomainKey = LEGACY_DOMAIN_KEYS.some((k) => Object.prototype.hasOwnProperty.call(data, k));
+        if(!hasValidPop || !hasDomainKey){
+            return {
+                valid: false,
+                reason: "Formato legado inválido ou campos essenciais ausentes.",
+            };
+        }
+    }
+
+    if(data.population !== undefined){
+        if(typeof data.population !== "number" || !Number.isFinite(data.population) || data.population < 0){
+            return { valid: false, reason: "Campo 'population' inválido." };
+        }
+    }
+
+    if(data.season !== undefined && !VALID_SEASONS.has(data.season)){
+        return { valid: false, reason: "Campo 'season' inválido." };
+    }
+
+    if(data.weather !== undefined && !VALID_WEATHERS.has(data.weather)){
+        return { valid: false, reason: "Campo 'weather' inválido." };
+    }
+
+    if(data.gameDifficulty !== undefined && !VALID_DIFFICULTIES.has(data.gameDifficulty)){
+        return { valid: false, reason: "Campo 'gameDifficulty' inválido." };
+    }
+
+    if(data.modifiers !== undefined && !isPlainObject(data.modifiers)){
+        return { valid: false, reason: "Campo 'modifiers' inválido." };
+    }
+
+    if(data.popDeaths !== undefined && !isPlainObject(data.popDeaths)){
+        return { valid: false, reason: "Campo 'popDeaths' inválido." };
+    }
+
+    if(data.villageName !== undefined && typeof data.villageName !== "string"){
+        return { valid: false, reason: "Campo 'villageName' inválido." };
+    }
+
+    return { valid: true };
+}
+
+export function parseAndValidateSaveJSON(rawText, fallbackName = "Vila Importada"){
+    if(typeof rawText !== "string" || !rawText.trim()){
+        return { ok: false, error: "Arquivo vazio." };
+    }
+
+    let parsed;
+    try{
+        parsed = JSON.parse(rawText);
     }catch{
-        return current;
+        return { ok: false, error: "O arquivo não é um JSON válido." };
+    }
+
+    const validation = validateSaveSnapshot(parsed);
+    if(!validation.valid){
+        return { ok: false, error: validation.reason };
+    }
+
+    const backup = serializeState(game);
+    const runtimeBackup = {
+        gameStarted: game.gameStarted,
+        gamePaused: game.gamePaused,
+        gameOver: game.gameOver,
+        gameSurrender: game.gameSurrender,
+        destroyBuildingCheck: game.destroyBuildingCheck,
+        gameTick: game.gameTick,
+        activeEvents: game.activeEvents,
+    };
+
+    try{
+        const ok = deserializeState(parsed);
+        if(!ok){
+            return { ok: false, error: "Não foi possível desserializar o save." };
+        }
+
+        if(!game.villageName || !game.villageName.trim()){
+            const safeFallback = typeof fallbackName === "string" && fallbackName.trim()
+                ? fallbackName.trim()
+                : "Vila Importada";
+            game.villageName = safeFallback;
+        }
+
+        const normalized = serializeState(game);
+        return { ok: true, snapshot: normalized };
+    }catch{
+        return { ok: false, error: "Falha ao validar os dados do save." };
+    }finally{
+        deserializeState(backup);
+        game.gameStarted = runtimeBackup.gameStarted;
+        game.gamePaused = runtimeBackup.gamePaused;
+        game.gameOver = runtimeBackup.gameOver;
+        game.gameSurrender = runtimeBackup.gameSurrender;
+        game.destroyBuildingCheck = runtimeBackup.destroyBuildingCheck;
+        game.gameTick = runtimeBackup.gameTick;
+        game.activeEvents = runtimeBackup.activeEvents;
+    }
+}
+
+export function readHighScore(storage = globalThis.localStorage){
+    const empty = createEmptyHighScore();
+    if(!isStorageLike(storage)){
+        return empty;
+    }
+
+    let raw = null;
+    try{
+        raw = storage.getItem(HIGHSCORE_KEY);
+    }catch{
+        return empty;
+    }
+
+    if(raw === null || raw === undefined){
+        return empty;
+    }
+
+    const trimmed = String(raw).trim();
+    if(!trimmed || trimmed === "null"){
+        return empty;
+    }
+
+    // Structured JSON record
+    if(trimmed.startsWith("{")){
+        try{
+            const parsed = JSON.parse(trimmed);
+            if(!isPlainObject(parsed)) return empty;
+
+            const scoreNum = Math.floor(toFiniteNumber(parsed.score, 0));
+            const score = scoreNum > 0 ? scoreNum : 0;
+            const version = typeof parsed.version === "string" && parsed.version.trim()
+                ? parsed.version.trim()
+                : null;
+            const difficulty = VALID_DIFFICULTIES.has(parsed.difficulty)
+                ? parsed.difficulty
+                : null;
+
+            return {
+                schemaVersion: HIGHSCORE_SCHEMA_VERSION,
+                score,
+                version,
+                difficulty,
+            };
+        }catch{
+            return empty;
+        }
+    }
+
+    // Legacy numeric string migration
+    const legacyNum = Math.floor(Number(trimmed));
+    if(Number.isFinite(legacyNum) && legacyNum > 0){
+        const migrated = {
+            schemaVersion: HIGHSCORE_SCHEMA_VERSION,
+            score: legacyNum,
+            version: null,
+            difficulty: null,
+        };
+        try{
+            storage.setItem(HIGHSCORE_KEY, JSON.stringify(migrated));
+        }catch{
+            // Ignore storage errors while returning migrated record
+        }
+        return migrated;
+    }
+
+    return empty;
+}
+
+export function updateHighScore(value, meta = {}, storage = globalThis.localStorage){
+    let resolvedMeta = meta;
+    let resolvedStorage = storage;
+
+    if(isStorageLike(meta)){
+        resolvedStorage = meta;
+        resolvedMeta = {};
+    }else if(!isPlainObject(meta)){
+        resolvedMeta = {};
+    }
+
+    const candidate = Math.max(0, Math.floor(toFiniteNumber(value, 0)));
+    const current = readHighScore(resolvedStorage);
+
+    if(!isStorageLike(resolvedStorage)){
+        return candidate > current.score
+            ? {
+                schemaVersion: HIGHSCORE_SCHEMA_VERSION,
+                score: candidate,
+                version: typeof resolvedMeta.version === "string" && resolvedMeta.version.trim()
+                    ? resolvedMeta.version.trim()
+                    : null,
+                difficulty: VALID_DIFFICULTIES.has(resolvedMeta.difficulty)
+                    ? resolvedMeta.difficulty
+                    : null,
+            }
+            : current;
+    }
+
+    if(candidate > current.score){
+        const nextRecord = {
+            schemaVersion: HIGHSCORE_SCHEMA_VERSION,
+            score: candidate,
+            version: typeof resolvedMeta.version === "string" && resolvedMeta.version.trim()
+                ? resolvedMeta.version.trim()
+                : null,
+            difficulty: VALID_DIFFICULTIES.has(resolvedMeta.difficulty)
+                ? resolvedMeta.difficulty
+                : null,
+        };
+        try{
+            resolvedStorage.setItem(HIGHSCORE_KEY, JSON.stringify(nextRecord));
+            return nextRecord;
+        }catch{
+            return current;
+        }
     }
 
     return current;
+}
+
+export function resetHighScore(storage = globalThis.localStorage){
+    const empty = createEmptyHighScore();
+    if(!isStorageLike(storage)){
+        return empty;
+    }
+
+    try{
+        if(typeof storage.removeItem === "function"){
+            storage.removeItem(HIGHSCORE_KEY);
+        }else{
+            storage.setItem(HIGHSCORE_KEY, JSON.stringify(empty));
+        }
+    }catch{
+        // Ignore storage errors
+    }
+
+    return empty;
 }

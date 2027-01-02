@@ -1,11 +1,12 @@
 import { checkGameOver } from "./game.js";
 import { applyStartItems } from "./simulation.js";
 import { game } from "../data/gameData.js";
-import { deleteGame, loadGame, saveGame } from "./load-save.js";
+import { deleteGame, loadGame, saveGame, exportSavedVillage, importSaveFile } from "./load-save.js";
 import { setGameSpeed, pauseGame } from "./gameTime.js";
 
 import { updateDataInfo, applySeasonMapUI, updateWeatherUI } from "./ui/ui.js";
 import { selectGameDifficultyUI, gameOptionsUI } from "./ui/options.js";
+import { showCreditsUI } from "./ui/creditsUI.js";
 import { buildingsBootstrap, updateMapItemsScale } from "./ui/buildingsUI.js";
 import { savedGamesHTML } from "./ui/load-saveUI.js";
 
@@ -21,10 +22,6 @@ window.addEventListener("beforeunload", function (event) {
     if(!game.gameOver)
         event.returnValue = "\o/";
 });
-
-window.onresize = e => {
-    document.querySelector("body").style.height = window.innerHeight-20+"px";
-};
 
 window.onclick = e => {
     const targetId = e.target && e.target.id ? e.target.id : "";
@@ -65,6 +62,18 @@ window.onclick = e => {
                 deleteGame(document.getElementById("village-to-load").value);
             }
         });
+    }
+    if(targetId == "export-village"){
+        const selectEl = document.getElementById("village-to-load");
+        if(selectEl && selectEl.value){
+            exportSavedVillage(selectEl.value);
+        }
+    }
+    if(targetId == "import-village"){
+        const fileInput = document.getElementById("import-village-file");
+        if(fileInput){
+            fileInput.click();
+        }
     } 
     if(targetId == "surrender"){
         Swal.fire({
@@ -94,6 +103,9 @@ window.onclick = e => {
     } 
     if(targetId == "options" || targetId == "menu-options"){
         gameOptionsUI();
+    }
+    if(targetId == "credits"){
+        showCreditsUI();
     } 
     if(targetId == "back-to-start"){
         document.getElementById("start-game").classList.remove("hidden");
@@ -138,6 +150,17 @@ if(popsContainer){
     });
 }
 
+const importFileInput = document.getElementById("import-village-file");
+if(importFileInput){
+    importFileInput.addEventListener("change", async (e) => {
+        const file = e.target && e.target.files ? e.target.files[0] : null;
+        if(file){
+            await importSaveFile(file);
+        }
+        importFileInput.value = "";
+    });
+}
+
 async function startSequence(type){
     if(type == "new-game"){
         await selectGameDifficultyUI();
@@ -157,8 +180,6 @@ async function startSequence(type){
     game.gamePaused = true;
 
     document.getElementById("start-game").classList.add("hidden");
-    const verEl = document.getElementById("game-version");
-    if(verEl) verEl.remove();
     document.getElementById("pause").classList.add("btn-active");
     document.getElementById("buildings-menu").classList.remove("hidden");
     document.getElementById("pause").classList.remove("hidden");

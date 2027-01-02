@@ -4,20 +4,20 @@ import { resources } from "../../data/resourcesData.js";
 import { popsData } from "../../data/popsData.js";
 
 export function buildingHTML(id){
-    const city = document.getElementById("map-city");
-    const farms = document.getElementById("map-farms");
-    const manufactories = document.getElementById("map-manufactories");
-
     const building = buildingsData[id];
+    const targetContainer = document.getElementById("map-" + building.spritePlace);
+    if(!targetContainer) return;
 
-    let buildingHTML = `
-    <div class="map-item map-item-${building.spriteSize} map-${building.spritePlace} map-${id}" data-building-id="${id}">
-        <img src="./img/buildings/${id}.png" draggable="false">
-    </div>`;
+    const item = document.createElement("div");
+    item.className = `map-item map-item-${building.spriteSize} map-${building.spritePlace} map-${id}`;
+    item.dataset.buildingId = id;
 
-    if(building.spritePlace == "city")           city.innerHTML += buildingHTML;
-    if(building.spritePlace == "farms")          farms.innerHTML += buildingHTML;
-    if(building.spritePlace == "manufactories")  manufactories.innerHTML += buildingHTML;
+    const img = document.createElement("img");
+    img.src = `./img/buildings/${id}.png`;
+    img.draggable = false;
+
+    item.appendChild(img);
+    targetContainer.appendChild(item);
 }
 
 export function buildingsBootstrap(){
@@ -36,13 +36,16 @@ export function buildingsBootstrap(){
     for(const b in buildingsData){
         const btn = document.querySelector("#add-"+b);
         if(btn && !btn._tippy){
-            tippy("#add-"+b, {
-                content: buildingDescription(buildingsData[b]),
+            tippy(btn, {
+                content: "",
                 maxWidth: 250,
                 placement: "right",
                 allowHTML: true,
                 interactive: true,
                 theme: "townrise",
+                onShow(instance){
+                    instance.setContent(buildingDescription(buildingsData[b]));
+                },
             });
         }
     }
@@ -50,7 +53,10 @@ export function buildingsBootstrap(){
 
 export function buildingsDescriptionUpdate(){
     for(const b in buildingsData){
-        document.querySelector("#add-"+b)._tippy.setContent(buildingDescription(buildingsData[b]));
+        const btn = document.querySelector("#add-"+b);
+        if(btn && btn._tippy && btn._tippy.state && btn._tippy.state.isVisible){
+            btn._tippy.setContent(buildingDescription(buildingsData[b]));
+        }
     }
 }
 
@@ -135,8 +141,11 @@ export function destroyBuildingHTML(id, qty){
     }
 }
 
+let lastMapItemsCount = -1;
 export function updateMapItemsScale(){
     const mapItems = document.querySelectorAll(".map-item").length;
+    if(mapItems === lastMapItemsCount) return;
+    lastMapItemsCount = mapItems;
 
     //Margins
     let mWidth = -Math.round(mapItems * 0.1);
@@ -198,6 +207,8 @@ export function buildinglisteners(){
     if(listenersInitialized) return;
     listenersInitialized = true;
 
+    const menu2 = document.getElementById("buildings-menu2");
+
     for(let i = 0; i < buildings.length; i++){
         const building = buildings[i];
 
@@ -205,9 +216,11 @@ export function buildinglisteners(){
             const element = building[1][j];
             const name = buildingsData[element].name;
 
-            document.getElementById("buildings-menu2").innerHTML += `
-                <button class="btn building-menu hidden" id="add-${element}">${name}</button>
-            `;
+            const btn = document.createElement("button");
+            btn.className = "btn building-menu hidden";
+            btn.id = "add-" + element;
+            btn.textContent = name;
+            menu2.appendChild(btn);
         }
         
         document.getElementById("building-"+building[0]).addEventListener("click", () => {

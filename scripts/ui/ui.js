@@ -1,10 +1,10 @@
 import { resources } from "../../data/resourcesData.js"
 import { popsData } from "../../data/popsData.js"
-import { numberF, numberBalanceFormatted, translateSeason } from "../funcs.js"
+import { numberF, translateSeason } from "../funcs.js"
 import { game } from "../../data/gameData.js"
 import { modifiersData } from "../../data/modifiersData.js";
 import { buildingsDescriptionUpdate } from "./buildingsUI.js";
-import { rebalanceProfessions } from "../jobs.js";
+import { refreshActiveTooltips } from "./tooltips.js";
 
 export function resourcesUI(){
     const element = document.getElementById("resources");
@@ -51,8 +51,8 @@ export function resourcesUI(){
             `
         }
         html += "</div>";
-        element.innerHTML = html;
     }
+    element.innerHTML = html;
 
     const resourcesTypeDesc = {
         special: "Produtos especiais",
@@ -74,10 +74,34 @@ export function resourcesUI(){
 
     for(const r in resources){
         tippy("#"+r, {
+            content: "",
             allowHTML: true,
             theme: "townrise",
+            onShow(instance){
+                instance.setContent(buildResourceTooltipHTML(r));
+            },
         });
     }
+}
+
+function buildResourceTooltipHTML(r){
+    let balanceStatsTippyHTML = `<div class="balance-stats-tippy"><h1>${resources[r].name}</h1>`;
+    balanceStatsTippyHTML += `<span><b>Produção: ${numberF(game[r+"_totalProduction"],"",1)}</b></span>`;
+    for(const p in game[r+"_production"]){
+        const prod = numberF(game[r+"_production"][p],"",1);
+        if(prod == 0) continue;
+        balanceStatsTippyHTML += `<p>${p}: ${prod}</p>`;
+    }
+    balanceStatsTippyHTML += `<br><span><b>Consumo: ${numberF(-game[r+"_totalConsumption"],"",1)}</b></span>`;
+    for(const c in game[r+"_consumption"]){
+        const cons = numberF(-game[r+"_consumption"][c],"",1);
+        if(cons == 0) continue;
+        balanceStatsTippyHTML += `<p>${c}: ${cons}</p>`;
+    }
+
+    balanceStatsTippyHTML += `<hr><span><b>Balanço: ${numberF(game[r+"_balance"],"",1)}</b></span>`;
+    balanceStatsTippyHTML += "</div>";
+    return balanceStatsTippyHTML;
 }
 
 export function professionsUI(){
@@ -132,51 +156,63 @@ export function updateDataInfo(){
         document.getElementById(e+"-bar").style.width = Math.round(game[e]*100).toString()+"%";
         document.getElementById(e+"-stat").innerText = numberF(game[e]*100,"",0);
     });
+
+    refreshActiveTooltips();
 }
 
 export function modifiersUI(){
-    function createTippy(id){
+    const container = document.getElementById("active-modifiers");
+    if(!container) return;
+
+    function createTippy(id, el){
         let desc = "<h4>"+modifiersData[id].name+"</h4>";
         modifiersData[id].description.forEach(e => {
             desc += `<p>${e}</p>`;
         });
 
-        tippy("#"+id+"-modifier", {
+        tippy(el, {
             content: desc,
             allowHTML: true,
             theme: "townrise",
         });
     }
     function createModElement(id){
-        document.getElementById("active-modifiers").innerHTML += `
-            <div class="container modifier-icon" id="${id}-modifier">
-                <img src="./img/icons/modifiers/${id}.png" draggable="false">
-                <small>${game.modifiers[id]}</small>
-            </div>
-        `;
+        const el = document.createElement("div");
+        el.className = "container modifier-icon";
+        el.id = id + "-modifier";
 
-        createTippy(id);
+        const img = document.createElement("img");
+        img.src = `./img/icons/modifiers/${id}.png`;
+        img.draggable = false;
+
+        const badge = document.createElement("small");
+        badge.textContent = game.modifiers[id];
+
+        el.appendChild(img);
+        el.appendChild(badge);
+        container.appendChild(el);
+
+        createTippy(id, el);
     }
     function updateModElement(id){
-        document.querySelector("#"+id+"-modifier small").innerText = game.modifiers[id];
+        const badge = document.querySelector("#"+id+"-modifier small");
+        if(badge) badge.textContent = game.modifiers[id];
     }
     function deleteModElement(id){
-        document.getElementById(id+"-modifier").remove();
+        const el = document.getElementById(id+"-modifier");
+        if(!el) return;
+        if(el._tippy) el._tippy.destroy();
+        el.remove();
     }
-    //###############################################################3
 
     for(const m in game.modifiers){
+        if(!modifiersData.hasOwnProperty(m)) continue;
         if(document.getElementById(m+"-modifier") == null){
             createModElement(m);
         }
         else{
             updateModElement(m);
         }
-    }
-
-    for(const m in game.modifiers){
-        if(document.getElementById(m+"-modifier")._tippy == undefined)
-            createTippy(m);
     }
 
     document.querySelectorAll(".modifier-icon").forEach(e => {
@@ -208,89 +244,85 @@ const deathData = {
 }
 
 export function popDeathsUI(){
-    function createTippy(id){
-        tippy("#"+id+"-pop-death", {
+    const container = document.getElementById("pop-deaths");
+    if(!container) return;
+
+    function createTippy(id, el){
+        tippy(el, {
             content: "<p>Mortos <b>"+deathData[id].article+deathData[id].name+"</b></p>",
             allowHTML: true,
             theme: "townrise",
             interactive: false,
         });
     }
-    function createModElement(id){
-        document.getElementById("pop-deaths").innerHTML += `
-            <div class="container pop-death-icon" id="${id}-pop-death">
-                <img src="./img/icons/pop-deaths/${id}.png" draggable="false">
-                <small>${game.popDeaths[id]}</small>
-            </div>
-        `;
+    function createDeathElement(id){
+        const el = document.createElement("div");
+        el.className = "container pop-death-icon";
+        el.id = id + "-pop-death";
 
-        createTippy(id);
+        const img = document.createElement("img");
+        img.src = `./img/icons/pop-deaths/${id}.png`;
+        img.draggable = false;
+
+        const badge = document.createElement("small");
+        badge.textContent = game.popDeaths[id];
+
+        el.appendChild(img);
+        el.appendChild(badge);
+        container.appendChild(el);
+
+        createTippy(id, el);
     }
-    function updateModElement(id){
-        document.querySelector("#"+id+"-pop-death small").innerText = game.popDeaths[id];
+    function updateDeathElement(id){
+        const badge = document.querySelector("#"+id+"-pop-death small");
+        if(badge) badge.textContent = game.popDeaths[id];
     }
-    function deleteModElement(id){
-        document.getElementById(id+"-pop-death").remove();
+    function deleteDeathElement(id){
+        const el = document.getElementById(id+"-pop-death");
+        if(!el) return;
+        if(el._tippy) el._tippy.destroy();
+        el.remove();
     }
-    //###############################################################
 
     for(const m in game.popDeaths){
+        if(!(game.popDeaths[m] > 0) || !deathData.hasOwnProperty(m)) continue;
         if(document.getElementById(m+"-pop-death") == null){
-            createModElement(m);
+            createDeathElement(m);
         }
         else{
-            updateModElement(m);
+            updateDeathElement(m);
         }
-    }
-
-    for(const m in game.popDeaths){
-        if(document.getElementById(m+"-pop-death")._tippy == undefined)
-            createTippy(m);
     }
 
     document.querySelectorAll(".pop-death-icon").forEach(e => {
         const id = e.id.slice(0, -"-pop-death".length);
 
-        if(!game.popDeaths.hasOwnProperty(id) || game.popDeaths[id] == 0){
-            deleteModElement(id);
-            delete game.popDeaths[id];
+        if(!game.popDeaths.hasOwnProperty(id) || !(game.popDeaths[id] > 0)){
+            deleteDeathElement(id);
         }
     });
 }
 
 function resourcesStatAndLack(){
     for(const r in resources){
-        document.getElementById(r+"-stat").innerText = numberF(Math.floor(game[r]),"",0);
-        //document.getElementById(r+"-balance-stat").innerText = numberBalanceFormatted(game[r+"_balance"]);
+        const statEl = document.getElementById(r+"-stat");
+        if(statEl){
+            statEl.innerText = numberF(Math.floor(game[r]),"",0);
 
-        if(game[r+"_lack"])
-            document.getElementById(r+"-stat").classList.add("lack");
-        else
-            document.getElementById(r+"-stat").classList.remove("lack");
-        
-        let balanceStatsTippyHTML = `<div class="balance-stats-tippy"><h1>${resources[r].name}</h1>`;
-        balanceStatsTippyHTML += `<span><b>Produção: ${numberF(game[r+"_totalProduction"],"",1)}</b></span>`;
-        for(const p in game[r+"_production"]){
-            const prod = numberF(game[r+"_production"][p],"",1);
-            if(prod == 0) continue
-            balanceStatsTippyHTML += `<p>${p}: ${prod}</p>`
+            if(game[r+"_lack"])
+                statEl.classList.add("lack");
+            else
+                statEl.classList.remove("lack");
         }
-        balanceStatsTippyHTML += `<br><span><b>Consumo: ${numberF(-game[r+"_totalConsumption"],"",1)}</b></span>`;
-        for(const c in game[r+"_consumption"]){
-            const cons = numberF(-game[r+"_consumption"][c],"",1);
-            if(cons == 0) continue
-            balanceStatsTippyHTML += `<p>${c}: ${cons}</p>`
+
+        const btnEl = document.getElementById(r);
+        if(btnEl && btnEl._tippy && btnEl._tippy.state && btnEl._tippy.state.isVisible){
+            btnEl._tippy.setContent(buildResourceTooltipHTML(r));
         }
-        
-        balanceStatsTippyHTML += `<hr><span><b>Balanço: ${numberF(game[r+"_balance"],"",1)}</b></span>`;
-        balanceStatsTippyHTML += "</div>"
-        document.querySelector("#"+r)._tippy.setContent(balanceStatsTippyHTML);
-    }    
+    }
 }
 
 function professionsStat(){
-    rebalanceProfessions();
-
     for(const j in popsData){
         if(j == "idle") continue;
 
@@ -319,12 +351,15 @@ export function applySeasonMapUI(){
     }
 }
 
+const WEATHER_ICONS = {
+    sun: '<svg class="weather-icon weather-sun" viewBox="0 0 24 24" width="16" height="16" role="img" aria-label="Ensolarado" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" fill="currentColor"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"></line><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"></line><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"></line></svg>',
+    rain: '<svg class="weather-icon weather-rain" viewBox="0 0 24 24" width="16" height="16" role="img" aria-label="Chuvoso" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 14a3.5 3.5 0 0 0 .4-6.97A5.5 5.5 0 0 0 7.2 6.6 4 4 0 0 0 6.5 14z" fill="currentColor" fill-opacity="0.25"></path><line x1="8" y1="17" x2="7" y2="21"></line><line x1="12" y1="17" x2="11" y2="21"></line><line x1="16" y1="17" x2="15" y2="21"></line></svg>',
+    snow: '<svg class="weather-icon weather-snow" viewBox="0 0 24 24" width="16" height="16" role="img" aria-label="Neve" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"></line></svg>',
+};
+
 export function updateWeatherUI(){
     const el = document.getElementById("day-weather");
     if(!el) return;
 
-    let weatherIcon = '<i class="fa-solid fa-sun"></i>';
-    if(game.weather == "rain")   weatherIcon = '<i class="fa-solid fa-cloud-rain"></i>';
-    if(game.weather == "snow")   weatherIcon = '<i class="fa-solid fa-snowflake"></i>';
-    el.innerHTML = weatherIcon;
+    el.innerHTML = WEATHER_ICONS[game.weather] || WEATHER_ICONS.sun;
 }

@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     <link rel="stylesheet" href="./styles/style.css">
     <link rel="stylesheet" href="./styles/map.css">
     <link rel="stylesheet" href="./styles/menu.css">
     
-    <script src="./scripts/libs/893953f084.js"></script>
     <script src="./scripts/libs/popper.min.js"></script>
     <script src="./scripts/libs/sweetalert2@11.js"></script>
     <script src="./scripts/libs/tippy-bundle.umd.min.js"></script>
@@ -34,17 +34,24 @@
             <input type="button" class="btn btn-active" value="Nova Vila" id="start">
             <input type="button" class="btn btn-active" value="Carregar Vila" id="load">
             <input type="button" class="btn btn-active" value="Opções" id="menu-options">
-            <p>v<span id="game-version">0.20.0</span> &copy; JGSS</p>
+            <input type="button" class="btn btn-active" value="Créditos" id="credits">
+            <div id="highscore-display" class="highscore-banner"></div>
+            <p>v<span id="game-version">0.21.0</span> &copy; JGSS</p>
         </div>
         <div id="load-game" class="container menu hidden">
             <h1>Carregar Vila</h1>
             <br>
             <div id="saved-villages">
                 <select id="village-to-load"></select>
-                <input type="button" class="btn-small" value="Deletar" id="delete-village">
+                <div class="saved-village-actions">
+                    <input type="button" class="btn-small" value="Exportar" id="export-village">
+                    <input type="button" class="btn-small" value="Deletar" id="delete-village">
+                </div>
             </div>
             <br>
             <input type="button" class="btn btn-active" value="Carregar" id="load-village">
+            <input type="button" class="btn btn-active" value="Importar (.json)" id="import-village">
+            <input type="file" id="import-village-file" accept=".json,application/json" class="hidden">
             <br>
             <input type="button" class="btn btn-active" value="Voltar" id="back-to-start">
             <br>
@@ -59,8 +66,9 @@
                     <input type="button" class="btn time-btn hidden" value=">>>" id="10x">
                 </div>
                 <p><span>Dia </span><span id="totalDays-stat">1</span><span> - Ano </span><span id="year-stat">0</span></p>
-                <p><span id="day-weather"><i class="fa-solid fa-sun"></i></span> <span id="day-stat">1</span> - <span id="season">Primavera</span></p>
+                <p><span id="day-weather"><svg class="weather-icon weather-sun" viewBox="0 0 24 24" width="16" height="16" role="img" aria-label="Ensolarado" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" fill="currentColor"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"></line><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"></line><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"></line></svg></span> <span id="day-stat">1</span> - <span id="season">Primavera</span></p>
                 <p id="score-info">Pontuação: <span id="score-stat"></span></p>
+                <p id="autosave-indicator" class="autosave-indicator hidden">Auto-salvo</p>
             </div>
             <div class="container hidden" id="buildings-menu">
                 <div id="buildings-menu1">
